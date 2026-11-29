@@ -411,7 +411,7 @@ async function rebuild(){
   {const want=activeDesign().id;if(want!==GRID_ID||!B){await useGrid(want);DZ={}}}
   // natural ground: base, then each later NGL survey replaces the ground where it was measured
   G=new Float32Array(B.G);NGLSRC=new Int16Array(B.n).fill(-1);const NL=ngls();
-  for(let k=0;k<NL.length;k++){const d=NL[k];if(d.builtin)continue;for(const [i,z] of cover(await ptsOf(d.id))){G[i]=z;NGLSRC[i]=k}}
+  const nglFirst=M.nglRule==='first';for(let k=0;k<NL.length;k++){const d=NL[k];if(d.builtin)continue;for(const [i,z] of cover(await ptsOf(d.id))){if(nglFirst&&NGLSRC[i]>=0)continue;G[i]=z;NGLSRC[i]=k}}
   // ground now: natural ground, then every survey in date order.
   // preparation = NGL - 0.30 m; layer 1 is built on the preparation level, layer 2 on layer 1 … up to the final design level
   CUR=new Float32Array(G);LOW=new Float32Array(G);PZ=new Float32Array(B.n).fill(NaN);LL=new Uint8Array(B.n);LAST=new Array(B.n);LKIND=new Uint8Array(B.n);PREP=new Uint8Array(B.n);const KI={prep:1,fill:2,cut:3,final:4,waste:5,other:6};
@@ -978,7 +978,7 @@ function decPts(o){if(!o)return null;if(o.t===1){const I=new Int32Array(unb64(o.
 function mergeMeta(a,b){if(!b)return a;const o=Object.assign(defMeta(),b,a);
   for(const L of ['designs','ngl','surveys','surf','subs','bmchecks','ctests','mbx','audit','piles','snm']){const m=new Map();for(const x of (b[L]||[]))m.set(x.id,x);for(const x of (a[L]||[])){const y=m.get(x.id);if(!y||(x.u||0)>=(y.u||0))m.set(x.id,x)}o[L]=[...m.values()]}
   o.del=Object.assign({},b.del||{},a.del||{});o.edits={};for(const k of new Set([...Object.keys(a.edits||{}),...Object.keys(b.edits||{})])){const x=(a.edits||{})[k],y=(b.edits||{})[k];o.edits[k]=!y?x:!x?y:((x.u||0)>=(y.u||0)?x:y)}
-  o.surveyors=[...new Set([...(b.surveyors||[]),...(a.surveyors||[])])];o.phc=Object.assign({},b.phc||{});for(const [k,v] of Object.entries(a.phc||{}))o.phc[k]=Math.max(v,o.phc[k]||0);const sa=a.su||0,sb=b.su||0;for(const k of ['tol','prep','lay','gF','gT','gN'])o[k]=sa>=sb?a[k]:b[k];o.su=Math.max(sa,sb);return o}
+  o.surveyors=[...new Set([...(b.surveyors||[]),...(a.surveyors||[])])];o.phc=Object.assign({},b.phc||{});for(const [k,v] of Object.entries(a.phc||{}))o.phc[k]=Math.max(v,o.phc[k]||0);const sa=a.su||0,sb=b.su||0;for(const k of ['tol','prep','lay','gF','gT','gN','nglRule'])o[k]=sa>=sb?a[k]:b[k];o.su=Math.max(sa,sb);return o}
 const userIds=m=>[...(m.designs||[]),...(m.ngl||[]),...(m.surveys||[]),...(m.surf||[])].filter(x=>!(m.del||{})[x.id]).map(x=>x.id).concat(puIds(m));
 let pushT=null;function cloudSoon(){if(!canEdit())return;clearTimeout(pushT);pushT=setTimeout(()=>cloudPushMeta().catch(e=>{CLOUD.err=e.message;cloudBadge()}),1200)}
 async function cloudPushMeta(){if(!canEdit())return;CLOUD.st='saving';cloudBadge();const v=Date.now();await fb('meta','PUT',JSON.parse(JSON.stringify(M)));await fb('ver','PUT',v);CLOUD.ver=v;CLOUD.st='ok';CLOUD.err='';CLOUD.at=Date.now();cloudBadge()}
@@ -2281,7 +2281,7 @@ function despike(R){let C=R.slice();for(let pass=0;pass<6;pass++){let ch=false;c
 
 
 /* ============================== VERSION AND UPDATE ============================== */
-const APPV='9.6',APPD='16 Nov 2026';
+const APPV='9.7',APPD='16 Nov 2026';
 const cmpV=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d}return 0};
 async function doUpdate(){toast('Updating…');try{for(const k of await caches.keys())if(k.startsWith('as2-'))await caches.delete(k)}catch(e){}try{const r=await navigator.serviceWorker.getRegistration('./alomaier');if(r)await r.update()}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function checkUpdate(manual){if(location.protocol==='file:'&&!manual)return;if(!navigator.onLine){if(manual)toast('No internet – cannot check now');return}
