@@ -5,6 +5,1254 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <script>(function(){try{if(!/atlas/i.test(location.pathname))return;var v=localStorage.getItem('as2_dvb');v=v&&JSON.parse(v);var w=Math.min(screen.width||0,screen.height||0),big=w>=560||(screen.width||0)>(screen.height||0)||(window.innerWidth||0)>=700;var on=v==='1'?true:v==='0'?false:big;if(on)document.querySelector('meta[name=viewport]').setAttribute('content','width=1600,viewport-fit=cover')}catch(e){}})()</script>
 <script>var MSA=/msa-atlas/i.test(location.pathname);</script>
+<script>/* QRCode for JavaScript – (c) 2009 Kazuhiko Arase – MIT license (vendored from qrcode-terminal) */
+(function(){var M={},C={};function R(n){n=n.replace(/^\.\//,"").replace(/\.js$/,"");if(C[n])return C[n].exports;var m={exports:{}};C[n]=m;M[n](m,m.exports);return m.exports}
+M["QRErrorCorrectLevel"]=function(module,exports){module.exports = {
+	L : 1,
+	M : 0,
+	Q : 3,
+	H : 2
+};
+
+
+};
+M["QRPolynomial"]=function(module,exports){var QRMath = R('./QRMath');
+
+function QRPolynomial(num, shift) {
+	if (num.length === undefined) {
+		throw new Error(num.length + "/" + shift);
+	}
+
+	var offset = 0;
+
+	while (offset < num.length && num[offset] === 0) {
+		offset++;
+	}
+
+	this.num = new Array(num.length - offset + shift);
+	for (var i = 0; i < num.length - offset; i++) {
+		this.num[i] = num[i + offset];
+	}
+}
+
+QRPolynomial.prototype = {
+
+	get : function(index) {
+		return this.num[index];
+	},
+	
+	getLength : function() {
+		return this.num.length;
+	},
+	
+	multiply : function(e) {
+	
+		var num = new Array(this.getLength() + e.getLength() - 1);
+	
+		for (var i = 0; i < this.getLength(); i++) {
+			for (var j = 0; j < e.getLength(); j++) {
+				num[i + j] ^= QRMath.gexp(QRMath.glog(this.get(i) ) + QRMath.glog(e.get(j) ) );
+			}
+		}
+	
+		return new QRPolynomial(num, 0);
+	},
+	
+	mod : function(e) {
+	
+		if (this.getLength() - e.getLength() < 0) {
+			return this;
+		}
+	
+		var ratio = QRMath.glog(this.get(0) ) - QRMath.glog(e.get(0) );
+	
+		var num = new Array(this.getLength() );
+		
+		for (var i = 0; i < this.getLength(); i++) {
+			num[i] = this.get(i);
+		}
+		
+		for (var x = 0; x < e.getLength(); x++) {
+			num[x] ^= QRMath.gexp(QRMath.glog(e.get(x) ) + ratio);
+		}
+	
+		// recursive call
+		return new QRPolynomial(num, 0).mod(e);
+	}
+};
+
+module.exports = QRPolynomial;
+
+};
+M["QRMaskPattern"]=function(module,exports){module.exports = {
+	PATTERN000 : 0,
+	PATTERN001 : 1,
+	PATTERN010 : 2,
+	PATTERN011 : 3,
+	PATTERN100 : 4,
+	PATTERN101 : 5,
+	PATTERN110 : 6,
+	PATTERN111 : 7
+};
+
+};
+M["QRMode"]=function(module,exports){module.exports = {
+    MODE_NUMBER :       1 << 0,
+    MODE_ALPHA_NUM :    1 << 1,
+    MODE_8BIT_BYTE :    1 << 2,
+    MODE_KANJI :        1 << 3
+};
+
+};
+M["QRUtil"]=function(module,exports){var QRMode = R('./QRMode');
+var QRPolynomial = R('./QRPolynomial');
+var QRMath = R('./QRMath');
+var QRMaskPattern = R('./QRMaskPattern');
+
+var QRUtil = {
+
+    PATTERN_POSITION_TABLE : [
+        [],
+        [6, 18],
+        [6, 22],
+        [6, 26],
+        [6, 30],
+        [6, 34],
+        [6, 22, 38],
+        [6, 24, 42],
+        [6, 26, 46],
+        [6, 28, 50],
+        [6, 30, 54],        
+        [6, 32, 58],
+        [6, 34, 62],
+        [6, 26, 46, 66],
+        [6, 26, 48, 70],
+        [6, 26, 50, 74],
+        [6, 30, 54, 78],
+        [6, 30, 56, 82],
+        [6, 30, 58, 86],
+        [6, 34, 62, 90],
+        [6, 28, 50, 72, 94],
+        [6, 26, 50, 74, 98],
+        [6, 30, 54, 78, 102],
+        [6, 28, 54, 80, 106],
+        [6, 32, 58, 84, 110],
+        [6, 30, 58, 86, 114],
+        [6, 34, 62, 90, 118],
+        [6, 26, 50, 74, 98, 122],
+        [6, 30, 54, 78, 102, 126],
+        [6, 26, 52, 78, 104, 130],
+        [6, 30, 56, 82, 108, 134],
+        [6, 34, 60, 86, 112, 138],
+        [6, 30, 58, 86, 114, 142],
+        [6, 34, 62, 90, 118, 146],
+        [6, 30, 54, 78, 102, 126, 150],
+        [6, 24, 50, 76, 102, 128, 154],
+        [6, 28, 54, 80, 106, 132, 158],
+        [6, 32, 58, 84, 110, 136, 162],
+        [6, 26, 54, 82, 110, 138, 166],
+        [6, 30, 58, 86, 114, 142, 170]
+    ],
+
+    G15 : (1 << 10) | (1 << 8) | (1 << 5) | (1 << 4) | (1 << 2) | (1 << 1) | (1 << 0),
+    G18 : (1 << 12) | (1 << 11) | (1 << 10) | (1 << 9) | (1 << 8) | (1 << 5) | (1 << 2) | (1 << 0),
+    G15_MASK : (1 << 14) | (1 << 12) | (1 << 10)    | (1 << 4) | (1 << 1),
+
+    getBCHTypeInfo : function(data) {
+        var d = data << 10;
+        while (QRUtil.getBCHDigit(d) - QRUtil.getBCHDigit(QRUtil.G15) >= 0) {
+            d ^= (QRUtil.G15 << (QRUtil.getBCHDigit(d) - QRUtil.getBCHDigit(QRUtil.G15) ) );    
+        }
+        return ( (data << 10) | d) ^ QRUtil.G15_MASK;
+    },
+
+    getBCHTypeNumber : function(data) {
+        var d = data << 12;
+        while (QRUtil.getBCHDigit(d) - QRUtil.getBCHDigit(QRUtil.G18) >= 0) {
+            d ^= (QRUtil.G18 << (QRUtil.getBCHDigit(d) - QRUtil.getBCHDigit(QRUtil.G18) ) );    
+        }
+        return (data << 12) | d;
+    },
+
+    getBCHDigit : function(data) {
+
+        var digit = 0;
+
+        while (data !== 0) {
+            digit++;
+            data >>>= 1;
+        }
+
+        return digit;
+    },
+
+    getPatternPosition : function(typeNumber) {
+        return QRUtil.PATTERN_POSITION_TABLE[typeNumber - 1];
+    },
+
+    getMask : function(maskPattern, i, j) {
+        
+        switch (maskPattern) {
+            
+        case QRMaskPattern.PATTERN000 : return (i + j) % 2 === 0;
+        case QRMaskPattern.PATTERN001 : return i % 2 === 0;
+        case QRMaskPattern.PATTERN010 : return j % 3 === 0;
+        case QRMaskPattern.PATTERN011 : return (i + j) % 3 === 0;
+        case QRMaskPattern.PATTERN100 : return (Math.floor(i / 2) + Math.floor(j / 3) ) % 2 === 0;
+        case QRMaskPattern.PATTERN101 : return (i * j) % 2 + (i * j) % 3 === 0;
+        case QRMaskPattern.PATTERN110 : return ( (i * j) % 2 + (i * j) % 3) % 2 === 0;
+        case QRMaskPattern.PATTERN111 : return ( (i * j) % 3 + (i + j) % 2) % 2 === 0;
+
+        default :
+            throw new Error("bad maskPattern:" + maskPattern);
+        }
+    },
+
+    getErrorCorrectPolynomial : function(errorCorrectLength) {
+
+        var a = new QRPolynomial([1], 0);
+
+        for (var i = 0; i < errorCorrectLength; i++) {
+            a = a.multiply(new QRPolynomial([1, QRMath.gexp(i)], 0) );
+        }
+
+        return a;
+    },
+
+    getLengthInBits : function(mode, type) {
+
+        if (1 <= type && type < 10) {
+
+            // 1 - 9
+
+            switch(mode) {
+            case QRMode.MODE_NUMBER     : return 10;
+            case QRMode.MODE_ALPHA_NUM  : return 9;
+            case QRMode.MODE_8BIT_BYTE  : return 8;
+            case QRMode.MODE_KANJI      : return 8;
+            default :
+                throw new Error("mode:" + mode);
+            }
+
+        } else if (type < 27) {
+
+            // 10 - 26
+
+            switch(mode) {
+            case QRMode.MODE_NUMBER     : return 12;
+            case QRMode.MODE_ALPHA_NUM  : return 11;
+            case QRMode.MODE_8BIT_BYTE  : return 16;
+            case QRMode.MODE_KANJI      : return 10;
+            default :
+                throw new Error("mode:" + mode);
+            }
+
+        } else if (type < 41) {
+
+            // 27 - 40
+
+            switch(mode) {
+            case QRMode.MODE_NUMBER     : return 14;
+            case QRMode.MODE_ALPHA_NUM  : return 13;
+            case QRMode.MODE_8BIT_BYTE  : return 16;
+            case QRMode.MODE_KANJI      : return 12;
+            default :
+                throw new Error("mode:" + mode);
+            }
+
+        } else {
+            throw new Error("type:" + type);
+        }
+    },
+
+    getLostPoint : function(qrCode) {
+        
+        var moduleCount = qrCode.getModuleCount();
+        var lostPoint = 0;
+        var row = 0; 
+        var col = 0;
+
+        
+        // LEVEL1
+        
+        for (row = 0; row < moduleCount; row++) {
+
+            for (col = 0; col < moduleCount; col++) {
+
+                var sameCount = 0;
+                var dark = qrCode.isDark(row, col);
+
+                for (var r = -1; r <= 1; r++) {
+
+                    if (row + r < 0 || moduleCount <= row + r) {
+                        continue;
+                    }
+
+                    for (var c = -1; c <= 1; c++) {
+
+                        if (col + c < 0 || moduleCount <= col + c) {
+                            continue;
+                        }
+
+                        if (r === 0 && c === 0) {
+                            continue;
+                        }
+
+                        if (dark === qrCode.isDark(row + r, col + c) ) {
+                            sameCount++;
+                        }
+                    }
+                }
+
+                if (sameCount > 5) {
+                    lostPoint += (3 + sameCount - 5);
+                }
+            }
+        }
+
+        // LEVEL2
+
+        for (row = 0; row < moduleCount - 1; row++) {
+            for (col = 0; col < moduleCount - 1; col++) {
+                var count = 0;
+                if (qrCode.isDark(row,     col    ) ) count++;
+                if (qrCode.isDark(row + 1, col    ) ) count++;
+                if (qrCode.isDark(row,     col + 1) ) count++;
+                if (qrCode.isDark(row + 1, col + 1) ) count++;
+                if (count === 0 || count === 4) {
+                    lostPoint += 3;
+                }
+            }
+        }
+
+        // LEVEL3
+
+        for (row = 0; row < moduleCount; row++) {
+            for (col = 0; col < moduleCount - 6; col++) {
+                if (qrCode.isDark(row, col) && 
+                        !qrCode.isDark(row, col + 1) && 
+                         qrCode.isDark(row, col + 2) && 
+                         qrCode.isDark(row, col + 3) && 
+                         qrCode.isDark(row, col + 4) && 
+                        !qrCode.isDark(row, col + 5) && 
+                         qrCode.isDark(row, col + 6) ) {
+                    lostPoint += 40;
+                }
+            }
+        }
+
+        for (col = 0; col < moduleCount; col++) {
+            for (row = 0; row < moduleCount - 6; row++) {
+                if (qrCode.isDark(row, col) &&
+                        !qrCode.isDark(row + 1, col) &&
+                         qrCode.isDark(row + 2, col) &&
+                         qrCode.isDark(row + 3, col) &&
+                         qrCode.isDark(row + 4, col) &&
+                        !qrCode.isDark(row + 5, col) &&
+                         qrCode.isDark(row + 6, col) ) {
+                    lostPoint += 40;
+                }
+            }
+        }
+
+        // LEVEL4
+        
+        var darkCount = 0;
+
+        for (col = 0; col < moduleCount; col++) {
+            for (row = 0; row < moduleCount; row++) {
+                if (qrCode.isDark(row, col) ) {
+                    darkCount++;
+                }
+            }
+        }
+        
+        var ratio = Math.abs(100 * darkCount / moduleCount / moduleCount - 50) / 5;
+        lostPoint += ratio * 10;
+
+        return lostPoint;       
+    }
+
+};
+
+module.exports = QRUtil;
+
+};
+M["QRMath"]=function(module,exports){var QRMath = {
+
+	glog : function(n) {
+	
+		if (n < 1) {
+			throw new Error("glog(" + n + ")");
+		}
+		
+		return QRMath.LOG_TABLE[n];
+	},
+	
+	gexp : function(n) {
+	
+		while (n < 0) {
+			n += 255;
+		}
+	
+		while (n >= 256) {
+			n -= 255;
+		}
+	
+		return QRMath.EXP_TABLE[n];
+	},
+	
+	EXP_TABLE : new Array(256),
+	
+	LOG_TABLE : new Array(256)
+
+};
+	
+for (var i = 0; i < 8; i++) {
+	QRMath.EXP_TABLE[i] = 1 << i;
+}
+for (var i = 8; i < 256; i++) {
+	QRMath.EXP_TABLE[i] = QRMath.EXP_TABLE[i - 4]
+		^ QRMath.EXP_TABLE[i - 5]
+		^ QRMath.EXP_TABLE[i - 6]
+		^ QRMath.EXP_TABLE[i - 8];
+}
+for (var i = 0; i < 255; i++) {
+	QRMath.LOG_TABLE[QRMath.EXP_TABLE[i] ] = i;
+}
+
+module.exports = QRMath;
+
+};
+M["QR8bitByte"]=function(module,exports){var QRMode = R('./QRMode');
+
+function QR8bitByte(data) {
+	this.mode = QRMode.MODE_8BIT_BYTE;
+	this.data = data;
+}
+
+QR8bitByte.prototype = {
+
+	getLength : function() {
+		return this.data.length;
+	},
+	
+	write : function(buffer) {
+		for (var i = 0; i < this.data.length; i++) {
+			// not JIS ...
+			buffer.put(this.data.charCodeAt(i), 8);
+		}
+	}
+};
+
+module.exports = QR8bitByte;
+
+};
+M["index"]=function(module,exports){//---------------------------------------------------------------------
+// QRCode for JavaScript
+//
+// Copyright (c) 2009 Kazuhiko Arase
+//
+// URL: http://www.d-project.com/
+//
+// Licensed under the MIT license:
+//   http://www.opensource.org/licenses/mit-license.php
+//
+// The word "QR Code" is registered trademark of 
+// DENSO WAVE INCORPORATED
+//   http://www.denso-wave.com/qrcode/faqpatent-e.html
+//
+//---------------------------------------------------------------------
+// Modified to work in node for this project (and some refactoring)
+//---------------------------------------------------------------------
+
+var QR8bitByte = R('./QR8bitByte');
+var QRUtil = R('./QRUtil');
+var QRPolynomial = R('./QRPolynomial');
+var QRRSBlock = R('./QRRSBlock');
+var QRBitBuffer = R('./QRBitBuffer');
+
+function QRCode(typeNumber, errorCorrectLevel) {
+	this.typeNumber = typeNumber;
+	this.errorCorrectLevel = errorCorrectLevel;
+	this.modules = null;
+	this.moduleCount = 0;
+	this.dataCache = null;
+	this.dataList = [];
+}
+
+QRCode.prototype = {
+	
+	addData : function(data) {
+		var newData = new QR8bitByte(data);
+		this.dataList.push(newData);
+		this.dataCache = null;
+	},
+	
+	isDark : function(row, col) {
+		if (row < 0 || this.moduleCount <= row || col < 0 || this.moduleCount <= col) {
+			throw new Error(row + "," + col);
+		}
+		return this.modules[row][col];
+	},
+
+	getModuleCount : function() {
+		return this.moduleCount;
+	},
+	
+	make : function() {
+		// Calculate automatically typeNumber if provided is < 1
+		if (this.typeNumber < 1 ){
+			var typeNumber = 1;
+			for (typeNumber = 1; typeNumber < 40; typeNumber++) {
+				var rsBlocks = QRRSBlock.getRSBlocks(typeNumber, this.errorCorrectLevel);
+
+				var buffer = new QRBitBuffer();
+				var totalDataCount = 0;
+				for (var i = 0; i < rsBlocks.length; i++) {
+					totalDataCount += rsBlocks[i].dataCount;
+				}
+
+				for (var x = 0; x < this.dataList.length; x++) {
+					var data = this.dataList[x];
+					buffer.put(data.mode, 4);
+					buffer.put(data.getLength(), QRUtil.getLengthInBits(data.mode, typeNumber) );
+					data.write(buffer);
+				}
+				if (buffer.getLengthInBits() <= totalDataCount * 8)
+					break;
+			}
+			this.typeNumber = typeNumber;
+		}
+		this.makeImpl(false, this.getBestMaskPattern() );
+	},
+	
+	makeImpl : function(test, maskPattern) {
+		
+		this.moduleCount = this.typeNumber * 4 + 17;
+		this.modules = new Array(this.moduleCount);
+		
+		for (var row = 0; row < this.moduleCount; row++) {
+			
+			this.modules[row] = new Array(this.moduleCount);
+			
+			for (var col = 0; col < this.moduleCount; col++) {
+				this.modules[row][col] = null;//(col + row) % 3;
+			}
+		}
+	
+		this.setupPositionProbePattern(0, 0);
+		this.setupPositionProbePattern(this.moduleCount - 7, 0);
+		this.setupPositionProbePattern(0, this.moduleCount - 7);
+		this.setupPositionAdjustPattern();
+		this.setupTimingPattern();
+		this.setupTypeInfo(test, maskPattern);
+		
+		if (this.typeNumber >= 7) {
+			this.setupTypeNumber(test);
+		}
+	
+		if (this.dataCache === null) {
+			this.dataCache = QRCode.createData(this.typeNumber, this.errorCorrectLevel, this.dataList);
+		}
+	
+		this.mapData(this.dataCache, maskPattern);
+	},
+
+	setupPositionProbePattern : function(row, col)  {
+		
+		for (var r = -1; r <= 7; r++) {
+			
+			if (row + r <= -1 || this.moduleCount <= row + r) continue;
+			
+			for (var c = -1; c <= 7; c++) {
+				
+				if (col + c <= -1 || this.moduleCount <= col + c) continue;
+				
+				if ( (0 <= r && r <= 6 && (c === 0 || c === 6) ) || 
+                     (0 <= c && c <= 6 && (r === 0 || r === 6) ) || 
+                     (2 <= r && r <= 4 && 2 <= c && c <= 4) ) {
+					this.modules[row + r][col + c] = true;
+				} else {
+					this.modules[row + r][col + c] = false;
+				}
+			}		
+		}		
+	},
+	
+	getBestMaskPattern : function() {
+	
+		var minLostPoint = 0;
+		var pattern = 0;
+	
+		for (var i = 0; i < 8; i++) {
+			
+			this.makeImpl(true, i);
+	
+			var lostPoint = QRUtil.getLostPoint(this);
+	
+			if (i === 0 || minLostPoint >  lostPoint) {
+				minLostPoint = lostPoint;
+				pattern = i;
+			}
+		}
+	
+		return pattern;
+	},
+	
+	createMovieClip : function(target_mc, instance_name, depth) {
+	
+		var qr_mc = target_mc.createEmptyMovieClip(instance_name, depth);
+		var cs = 1;
+	
+		this.make();
+
+		for (var row = 0; row < this.modules.length; row++) {
+			
+			var y = row * cs;
+			
+			for (var col = 0; col < this.modules[row].length; col++) {
+	
+				var x = col * cs;
+				var dark = this.modules[row][col];
+			
+				if (dark) {
+					qr_mc.beginFill(0, 100);
+					qr_mc.moveTo(x, y);
+					qr_mc.lineTo(x + cs, y);
+					qr_mc.lineTo(x + cs, y + cs);
+					qr_mc.lineTo(x, y + cs);
+					qr_mc.endFill();
+				}
+			}
+		}
+		
+		return qr_mc;
+	},
+
+	setupTimingPattern : function() {
+		
+		for (var r = 8; r < this.moduleCount - 8; r++) {
+			if (this.modules[r][6] !== null) {
+				continue;
+			}
+			this.modules[r][6] = (r % 2 === 0);
+		}
+	
+		for (var c = 8; c < this.moduleCount - 8; c++) {
+			if (this.modules[6][c] !== null) {
+				continue;
+			}
+			this.modules[6][c] = (c % 2 === 0);
+		}
+	},
+	
+	setupPositionAdjustPattern : function() {
+	
+		var pos = QRUtil.getPatternPosition(this.typeNumber);
+		
+		for (var i = 0; i < pos.length; i++) {
+		
+			for (var j = 0; j < pos.length; j++) {
+			
+				var row = pos[i];
+				var col = pos[j];
+				
+				if (this.modules[row][col] !== null) {
+					continue;
+				}
+				
+				for (var r = -2; r <= 2; r++) {
+				
+					for (var c = -2; c <= 2; c++) {
+					
+						if (Math.abs(r) === 2 || 
+                            Math.abs(c) === 2 ||
+                            (r === 0 && c === 0) ) {
+							this.modules[row + r][col + c] = true;
+						} else {
+							this.modules[row + r][col + c] = false;
+						}
+					}
+				}
+			}
+		}
+	},
+	
+	setupTypeNumber : function(test) {
+	
+		var bits = QRUtil.getBCHTypeNumber(this.typeNumber);
+        var mod;
+	
+		for (var i = 0; i < 18; i++) {
+			mod = (!test && ( (bits >> i) & 1) === 1);
+			this.modules[Math.floor(i / 3)][i % 3 + this.moduleCount - 8 - 3] = mod;
+		}
+	
+		for (var x = 0; x < 18; x++) {
+			mod = (!test && ( (bits >> x) & 1) === 1);
+			this.modules[x % 3 + this.moduleCount - 8 - 3][Math.floor(x / 3)] = mod;
+		}
+	},
+	
+	setupTypeInfo : function(test, maskPattern) {
+	
+		var data = (this.errorCorrectLevel << 3) | maskPattern;
+		var bits = QRUtil.getBCHTypeInfo(data);
+        var mod;
+	
+		// vertical		
+		for (var v = 0; v < 15; v++) {
+	
+			mod = (!test && ( (bits >> v) & 1) === 1);
+	
+			if (v < 6) {
+				this.modules[v][8] = mod;
+			} else if (v < 8) {
+				this.modules[v + 1][8] = mod;
+			} else {
+				this.modules[this.moduleCount - 15 + v][8] = mod;
+			}
+		}
+	
+		// horizontal
+		for (var h = 0; h < 15; h++) {
+	
+			mod = (!test && ( (bits >> h) & 1) === 1);
+			
+			if (h < 8) {
+				this.modules[8][this.moduleCount - h - 1] = mod;
+			} else if (h < 9) {
+				this.modules[8][15 - h - 1 + 1] = mod;
+			} else {
+				this.modules[8][15 - h - 1] = mod;
+			}
+		}
+	
+		// fixed module
+		this.modules[this.moduleCount - 8][8] = (!test);
+	
+	},
+	
+	mapData : function(data, maskPattern) {
+		
+		var inc = -1;
+		var row = this.moduleCount - 1;
+		var bitIndex = 7;
+		var byteIndex = 0;
+		
+		for (var col = this.moduleCount - 1; col > 0; col -= 2) {
+	
+			if (col === 6) col--;
+	
+			while (true) {
+	
+				for (var c = 0; c < 2; c++) {
+					
+					if (this.modules[row][col - c] === null) {
+						
+						var dark = false;
+	
+						if (byteIndex < data.length) {
+							dark = ( ( (data[byteIndex] >>> bitIndex) & 1) === 1);
+						}
+	
+						var mask = QRUtil.getMask(maskPattern, row, col - c);
+	
+						if (mask) {
+							dark = !dark;
+						}
+						
+						this.modules[row][col - c] = dark;
+						bitIndex--;
+	
+						if (bitIndex === -1) {
+							byteIndex++;
+							bitIndex = 7;
+						}
+					}
+				}
+								
+				row += inc;
+	
+				if (row < 0 || this.moduleCount <= row) {
+					row -= inc;
+					inc = -inc;
+					break;
+				}
+			}
+		}
+		
+	}
+
+};
+
+QRCode.PAD0 = 0xEC;
+QRCode.PAD1 = 0x11;
+
+QRCode.createData = function(typeNumber, errorCorrectLevel, dataList) {
+	
+	var rsBlocks = QRRSBlock.getRSBlocks(typeNumber, errorCorrectLevel);
+	
+	var buffer = new QRBitBuffer();
+	
+	for (var i = 0; i < dataList.length; i++) {
+		var data = dataList[i];
+		buffer.put(data.mode, 4);
+		buffer.put(data.getLength(), QRUtil.getLengthInBits(data.mode, typeNumber) );
+		data.write(buffer);
+	}
+
+	// calc num max data.
+	var totalDataCount = 0;
+	for (var x = 0; x < rsBlocks.length; x++) {
+		totalDataCount += rsBlocks[x].dataCount;
+	}
+
+	if (buffer.getLengthInBits() > totalDataCount * 8) {
+		throw new Error("code length overflow. (" + 
+            buffer.getLengthInBits() + 
+            ">" +  
+            totalDataCount * 8 + 
+            ")");
+	}
+
+	// end code
+	if (buffer.getLengthInBits() + 4 <= totalDataCount * 8) {
+		buffer.put(0, 4);
+	}
+
+	// padding
+	while (buffer.getLengthInBits() % 8 !== 0) {
+		buffer.putBit(false);
+	}
+
+	// padding
+	while (true) {
+		
+		if (buffer.getLengthInBits() >= totalDataCount * 8) {
+			break;
+		}
+		buffer.put(QRCode.PAD0, 8);
+		
+		if (buffer.getLengthInBits() >= totalDataCount * 8) {
+			break;
+		}
+		buffer.put(QRCode.PAD1, 8);
+	}
+
+	return QRCode.createBytes(buffer, rsBlocks);
+};
+
+QRCode.createBytes = function(buffer, rsBlocks) {
+
+	var offset = 0;
+	
+	var maxDcCount = 0;
+	var maxEcCount = 0;
+	
+	var dcdata = new Array(rsBlocks.length);
+	var ecdata = new Array(rsBlocks.length);
+	
+	for (var r = 0; r < rsBlocks.length; r++) {
+
+		var dcCount = rsBlocks[r].dataCount;
+		var ecCount = rsBlocks[r].totalCount - dcCount;
+
+		maxDcCount = Math.max(maxDcCount, dcCount);
+		maxEcCount = Math.max(maxEcCount, ecCount);
+		
+		dcdata[r] = new Array(dcCount);
+		
+		for (var i = 0; i < dcdata[r].length; i++) {
+			dcdata[r][i] = 0xff & buffer.buffer[i + offset];
+		}
+		offset += dcCount;
+		
+		var rsPoly = QRUtil.getErrorCorrectPolynomial(ecCount);
+		var rawPoly = new QRPolynomial(dcdata[r], rsPoly.getLength() - 1);
+
+		var modPoly = rawPoly.mod(rsPoly);
+		ecdata[r] = new Array(rsPoly.getLength() - 1);
+		for (var x = 0; x < ecdata[r].length; x++) {
+            var modIndex = x + modPoly.getLength() - ecdata[r].length;
+			ecdata[r][x] = (modIndex >= 0)? modPoly.get(modIndex) : 0;
+		}
+
+	}
+	
+	var totalCodeCount = 0;
+	for (var y = 0; y < rsBlocks.length; y++) {
+		totalCodeCount += rsBlocks[y].totalCount;
+	}
+
+	var data = new Array(totalCodeCount);
+	var index = 0;
+
+	for (var z = 0; z < maxDcCount; z++) {
+		for (var s = 0; s < rsBlocks.length; s++) {
+			if (z < dcdata[s].length) {
+				data[index++] = dcdata[s][z];
+			}
+		}
+	}
+
+	for (var xx = 0; xx < maxEcCount; xx++) {
+		for (var t = 0; t < rsBlocks.length; t++) {
+			if (xx < ecdata[t].length) {
+				data[index++] = ecdata[t][xx];
+			}
+		}
+	}
+
+	return data;
+
+};
+
+module.exports = QRCode;
+
+};
+M["QRBitBuffer"]=function(module,exports){function QRBitBuffer() {
+	this.buffer = [];
+	this.length = 0;
+}
+
+QRBitBuffer.prototype = {
+
+	get : function(index) {
+		var bufIndex = Math.floor(index / 8);
+		return ( (this.buffer[bufIndex] >>> (7 - index % 8) ) & 1) == 1;
+	},
+	
+	put : function(num, length) {
+		for (var i = 0; i < length; i++) {
+			this.putBit( ( (num >>> (length - i - 1) ) & 1) == 1);
+		}
+	},
+	
+	getLengthInBits : function() {
+		return this.length;
+	},
+	
+	putBit : function(bit) {
+	
+		var bufIndex = Math.floor(this.length / 8);
+		if (this.buffer.length <= bufIndex) {
+			this.buffer.push(0);
+		}
+	
+		if (bit) {
+			this.buffer[bufIndex] |= (0x80 >>> (this.length % 8) );
+		}
+	
+		this.length++;
+	}
+};
+
+module.exports = QRBitBuffer;
+
+};
+M["QRRSBlock"]=function(module,exports){var QRErrorCorrectLevel = R('./QRErrorCorrectLevel');
+
+function QRRSBlock(totalCount, dataCount) {
+	this.totalCount = totalCount;
+	this.dataCount  = dataCount;
+}
+
+QRRSBlock.RS_BLOCK_TABLE = [
+
+	// L
+	// M
+	// Q
+	// H
+
+	// 1
+	[1, 26, 19],
+	[1, 26, 16],
+	[1, 26, 13],
+	[1, 26, 9],
+	
+	// 2
+	[1, 44, 34],
+	[1, 44, 28],
+	[1, 44, 22],
+	[1, 44, 16],
+
+	// 3
+	[1, 70, 55],
+	[1, 70, 44],
+	[2, 35, 17],
+	[2, 35, 13],
+
+	// 4		
+	[1, 100, 80],
+	[2, 50, 32],
+	[2, 50, 24],
+	[4, 25, 9],
+	
+	// 5
+	[1, 134, 108],
+	[2, 67, 43],
+	[2, 33, 15, 2, 34, 16],
+	[2, 33, 11, 2, 34, 12],
+	
+	// 6
+	[2, 86, 68],
+	[4, 43, 27],
+	[4, 43, 19],
+	[4, 43, 15],
+	
+	// 7		
+	[2, 98, 78],
+	[4, 49, 31],
+	[2, 32, 14, 4, 33, 15],
+	[4, 39, 13, 1, 40, 14],
+	
+	// 8
+	[2, 121, 97],
+	[2, 60, 38, 2, 61, 39],
+	[4, 40, 18, 2, 41, 19],
+	[4, 40, 14, 2, 41, 15],
+	
+	// 9
+	[2, 146, 116],
+	[3, 58, 36, 2, 59, 37],
+	[4, 36, 16, 4, 37, 17],
+	[4, 36, 12, 4, 37, 13],
+	
+	// 10		
+	[2, 86, 68, 2, 87, 69],
+	[4, 69, 43, 1, 70, 44],
+	[6, 43, 19, 2, 44, 20],
+	[6, 43, 15, 2, 44, 16],
+
+	// 11
+	[4, 101, 81],
+	[1, 80, 50, 4, 81, 51],
+	[4, 50, 22, 4, 51, 23],
+	[3, 36, 12, 8, 37, 13],
+
+	// 12
+	[2, 116, 92, 2, 117, 93],
+	[6, 58, 36, 2, 59, 37],
+	[4, 46, 20, 6, 47, 21],
+	[7, 42, 14, 4, 43, 15],
+
+	// 13
+	[4, 133, 107],
+	[8, 59, 37, 1, 60, 38],
+	[8, 44, 20, 4, 45, 21],
+	[12, 33, 11, 4, 34, 12],
+
+	// 14
+	[3, 145, 115, 1, 146, 116],
+	[4, 64, 40, 5, 65, 41],
+	[11, 36, 16, 5, 37, 17],
+	[11, 36, 12, 5, 37, 13],
+
+	// 15
+	[5, 109, 87, 1, 110, 88],
+	[5, 65, 41, 5, 66, 42],
+	[5, 54, 24, 7, 55, 25],
+	[11, 36, 12],
+
+	// 16
+	[5, 122, 98, 1, 123, 99],
+	[7, 73, 45, 3, 74, 46],
+	[15, 43, 19, 2, 44, 20],
+	[3, 45, 15, 13, 46, 16],
+
+	// 17
+	[1, 135, 107, 5, 136, 108],
+	[10, 74, 46, 1, 75, 47],
+	[1, 50, 22, 15, 51, 23],
+	[2, 42, 14, 17, 43, 15],
+
+	// 18
+	[5, 150, 120, 1, 151, 121],
+	[9, 69, 43, 4, 70, 44],
+	[17, 50, 22, 1, 51, 23],
+	[2, 42, 14, 19, 43, 15],
+
+	// 19
+	[3, 141, 113, 4, 142, 114],
+	[3, 70, 44, 11, 71, 45],
+	[17, 47, 21, 4, 48, 22],
+	[9, 39, 13, 16, 40, 14],
+
+	// 20
+	[3, 135, 107, 5, 136, 108],
+	[3, 67, 41, 13, 68, 42],
+	[15, 54, 24, 5, 55, 25],
+	[15, 43, 15, 10, 44, 16],
+
+	// 21
+	[4, 144, 116, 4, 145, 117],
+	[17, 68, 42],
+	[17, 50, 22, 6, 51, 23],
+	[19, 46, 16, 6, 47, 17],
+
+	// 22
+	[2, 139, 111, 7, 140, 112],
+	[17, 74, 46],
+	[7, 54, 24, 16, 55, 25],
+	[34, 37, 13],
+
+	// 23
+	[4, 151, 121, 5, 152, 122],
+	[4, 75, 47, 14, 76, 48],
+	[11, 54, 24, 14, 55, 25],
+	[16, 45, 15, 14, 46, 16],
+
+	// 24
+	[6, 147, 117, 4, 148, 118],
+	[6, 73, 45, 14, 74, 46],
+	[11, 54, 24, 16, 55, 25],
+	[30, 46, 16, 2, 47, 17],
+
+	// 25
+	[8, 132, 106, 4, 133, 107],
+	[8, 75, 47, 13, 76, 48],
+	[7, 54, 24, 22, 55, 25],
+	[22, 45, 15, 13, 46, 16],
+
+	// 26
+	[10, 142, 114, 2, 143, 115],
+	[19, 74, 46, 4, 75, 47],
+	[28, 50, 22, 6, 51, 23],
+	[33, 46, 16, 4, 47, 17],
+
+	// 27
+	[8, 152, 122, 4, 153, 123],
+	[22, 73, 45, 3, 74, 46],
+	[8, 53, 23, 26, 54, 24],
+	[12, 45, 15, 28, 46, 16],
+
+	// 28
+	[3, 147, 117, 10, 148, 118],
+	[3, 73, 45, 23, 74, 46],
+	[4, 54, 24, 31, 55, 25],
+	[11, 45, 15, 31, 46, 16],
+
+	// 29
+	[7, 146, 116, 7, 147, 117],
+	[21, 73, 45, 7, 74, 46],
+	[1, 53, 23, 37, 54, 24],
+	[19, 45, 15, 26, 46, 16],
+
+	// 30
+	[5, 145, 115, 10, 146, 116],
+	[19, 75, 47, 10, 76, 48],
+	[15, 54, 24, 25, 55, 25],
+	[23, 45, 15, 25, 46, 16],
+
+	// 31
+	[13, 145, 115, 3, 146, 116],
+	[2, 74, 46, 29, 75, 47],
+	[42, 54, 24, 1, 55, 25],
+	[23, 45, 15, 28, 46, 16],
+
+	// 32
+	[17, 145, 115],
+	[10, 74, 46, 23, 75, 47],
+	[10, 54, 24, 35, 55, 25],
+	[19, 45, 15, 35, 46, 16],
+
+	// 33
+	[17, 145, 115, 1, 146, 116],
+	[14, 74, 46, 21, 75, 47],
+	[29, 54, 24, 19, 55, 25],
+	[11, 45, 15, 46, 46, 16],
+
+	// 34
+	[13, 145, 115, 6, 146, 116],
+	[14, 74, 46, 23, 75, 47],
+	[44, 54, 24, 7, 55, 25],
+	[59, 46, 16, 1, 47, 17],
+
+	// 35
+	[12, 151, 121, 7, 152, 122],
+	[12, 75, 47, 26, 76, 48],
+	[39, 54, 24, 14, 55, 25],
+	[22, 45, 15, 41, 46, 16],
+
+	// 36
+	[6, 151, 121, 14, 152, 122],
+	[6, 75, 47, 34, 76, 48],
+	[46, 54, 24, 10, 55, 25],
+	[2, 45, 15, 64, 46, 16],
+
+	// 37
+	[17, 152, 122, 4, 153, 123],
+	[29, 74, 46, 14, 75, 47],
+	[49, 54, 24, 10, 55, 25],
+	[24, 45, 15, 46, 46, 16],
+
+	// 38
+	[4, 152, 122, 18, 153, 123],
+	[13, 74, 46, 32, 75, 47],
+	[48, 54, 24, 14, 55, 25],
+	[42, 45, 15, 32, 46, 16],
+
+	// 39
+	[20, 147, 117, 4, 148, 118],
+	[40, 75, 47, 7, 76, 48],
+	[43, 54, 24, 22, 55, 25],
+	[10, 45, 15, 67, 46, 16],
+
+	// 40
+	[19, 148, 118, 6, 149, 119],
+	[18, 75, 47, 31, 76, 48],
+	[34, 54, 24, 34, 55, 25],
+	[20, 45, 15, 61, 46, 16]
+];
+
+QRRSBlock.getRSBlocks = function(typeNumber, errorCorrectLevel) {
+	
+	var rsBlock = QRRSBlock.getRsBlockTable(typeNumber, errorCorrectLevel);
+	
+	if (rsBlock === undefined) {
+		throw new Error("bad rs block @ typeNumber:" + typeNumber + "/errorCorrectLevel:" + errorCorrectLevel);
+	}
+
+	var length = rsBlock.length / 3;
+	
+	var list = [];
+	
+	for (var i = 0; i < length; i++) {
+
+		var count = rsBlock[i * 3 + 0];
+		var totalCount = rsBlock[i * 3 + 1];
+		var dataCount  = rsBlock[i * 3 + 2];
+
+		for (var j = 0; j < count; j++) {
+			list.push(new QRRSBlock(totalCount, dataCount) );	
+		}
+	}
+	
+	return list;
+};
+
+QRRSBlock.getRsBlockTable = function(typeNumber, errorCorrectLevel) {
+
+	switch(errorCorrectLevel) {
+	case QRErrorCorrectLevel.L :
+		return QRRSBlock.RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 0];
+	case QRErrorCorrectLevel.M :
+		return QRRSBlock.RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 1];
+	case QRErrorCorrectLevel.Q :
+		return QRRSBlock.RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 2];
+	case QRErrorCorrectLevel.H :
+		return QRRSBlock.RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 3];
+	default :
+		return undefined;
+	}
+};
+
+module.exports = QRRSBlock;
+
+};
+window.QRLib=R("index");window.QRLevel=R("QRErrorCorrectLevel")})();</script>
 <title>M.S Abbasi Survey Atlas – Alomaier</title>
 <meta name="theme-color" content="#0e1113">
 <link rel="icon" href="../alomaier-192.png">
@@ -663,21 +1911,80 @@ function show(t){cur=t;lsSet('as2_tab',t);document.querySelectorAll('.page').for
 function render(){if(cur==='eq'&&CONSULT&&!canEdit()){cur='today'}if(cur==='eq'){rEq();return}if(!ready){if(cur==='map'){const l=$('#mapLeg');if(l)l.textContent='Loading the design, ground and surveys…';return}$('#p-'+cur).replaceChildren(h('div',{class:'empty'},'Loading the design, ground and surveys…'));return}
   ({today:rToday,map:rMap,surv:rSurv,design:rDesign,qty:rQty,rep:rRep,data:rData,fill:rFill,gantt:rGantt,grade:rGrade,vol:rVol,surf:rSurf,pile:rPile,bm:rBM,imp:rImp,proj:rProj,mdata:rMData,set:rSet}[cur]||rToday)()}
 /* ============================== TODAY ============================== */
-function rToday(){const el=$('#p-today');el.replaceChildren();const now=new Date(),hr=now.getHours(),D=activeDesign(),Q=qtyRows(DZ[D.id])['T']||{fR:0,fD:0,cR:0,cD:0},SV=surveys();
+let MSAV=lsGet('msa_tv','today');
+function msaView(v){MSAV=v;lsSet('msa_tv',v);show('today');try{render()}catch(e){}}
+function msaSeg(){return h('div',{class:'seg',style:'margin:0 0 12px;display:inline-flex'},...[['today','Today'],['dash','Dashboard']].map(([k,l])=>h('button',{class:MSAV===k?'on':'',onclick:()=>msaView(k)},l)))}
+let MSAHERE=null;
+function msaFindMe(box){if(!navigator.geolocation){toast('No GPS on this device');return}toast('Getting your position…');navigator.geolocation.getCurrentPosition(p=>{const [e,n]=llToUtm38(p.coords.latitude,p.coords.longitude);let sa=subs().find(x=>x.c&&x.c.length>2&&inPoly(e,n,x.c))||null;let ai=-1;try{const i=nearestBase(e,n,Math.pow(60,2));ai=i>=0?B.A[i]:-1}catch(_){}
+  let bm=null;try{for(const [k,b] of Object.entries(bmAll())){const d=Math.hypot(b.E-e,b.N-n);if(!bm||d<bm.d)bm={id:k,d}}}catch(_){}MSAHERE={e,n,acc:p.coords.accuracy,sa:sa&&sa.id,ai,bm,t:Date.now()};msaHereFill(box);try{heroBuild()}catch(_){}},er=>toast('GPS: '+er.message),{enableHighAccuracy:true,timeout:20000,maximumAge:5000})}
+function msaHereFill(box){const H=MSAHERE;box.replaceChildren();const Z=DZ[activeDesign().id];
+  box.append(h('div',{class:'ct'},h('h3',{},'📍 You are here'),h('span',{class:'mut',style:'font-size:11px'},H?'GPS ±'+Math.round(H.acc)+' m':'')));
+  if(!H){box.append(h('div',{class:'mut',style:'font-size:12.5px;margin-bottom:10px'},'Tap the button on site – the app finds the part (sub-area) you are standing on, its layers and the nearest BM.'),h('button',{class:'btn pri',onclick:()=>msaFindMe(box)},'📍 Find my part'));return}
+  const sa=H.sa?subs().find(x=>x.id===H.sa):null;
+  if(sa){const r=subLadder(sa,Z);box.append(h('div',{style:'font:800 22px/1.15 var(--disp)'},sa.name),h('div',{class:'mut',style:'font-size:12.5px;margin:2px 0 10px'},sa.area+(H.bm?' · '+H.bm.id+' '+Math.round(H.bm.d)+' m':'')),r.el,
+      h('div',{class:'row',style:'gap:8px;margin-top:10px;flex-wrap:wrap'},h('button',{class:'btn pri',onclick:()=>newSurvey()},'+ New survey here'),h('button',{class:'btn',onclick:()=>qtySheet('sub',sa.id)},'Part details'),h('button',{class:'btn',onclick:()=>stakeStart()},'🎯 Stake-out'),h('button',{class:'btn',onclick:()=>msaFindMe(box)},'↻')))}
+  else box.append(h('div',{style:'font:800 20px/1.2 var(--disp)'},H.ai>=0?K.areas[H.ai].name:'Outside the site'),h('div',{class:'mut',style:'font-size:12.5px;margin:2px 0 10px'},'Not inside a sub-area yet'+(H.bm?' · nearest '+H.bm.id+' '+Math.round(H.bm.d)+' m':'')+' · E '+H.e.toFixed(1)+' N '+H.n.toFixed(1)),h('div',{class:'row',style:'gap:8px;flex-wrap:wrap'},h('button',{class:'btn pri',onclick:()=>newSurvey()},'+ New survey'),h('button',{class:'btn',onclick:()=>msaFindMe(box)},'↻ Again')))}
+function msaReady(){const Z=DZ[activeDesign().id],out=[];
+  for(const sa of subs()){let r;try{r=subLadder(sa,Z)}catch(e){continue}if(!r.SV.length)continue;const last=r.SV[r.SV.length-1];const hasC=r.SV.some(s=>s.kind==='cut'),fin=r.SV.some(s=>s.kind==='final');if(fin)continue;
+    let nx,info;if(hasC&&!r.SV.some(s=>s.kind==='fill'||s.kind==='prep')){const n=r.SV.filter(s=>s.kind==='cut').length;nx='Cut '+(n+1)+' / Final';info='Cut '+n+' done'}
+    else{const top=r.top;if(r.need&&top>=r.need){nx='Final';info='L'+top+' done'}else{nx=top?'Layer '+(top+1):(r.SV.some(s=>s.kind==='prep')?'Layer 1':'Preparation');info=top?'L'+top+' done':(r.SV.some(s=>s.kind==='prep')?'Prep done':'NGL')}}
+    out.push({sa,nx,info,last})}
+  out.sort((a,b)=>(b.last.date||'').localeCompare(a.last.date||''));return out}
+async function msaIfcAlert(fr){try{const DL=designs(),act=activeDesign(),ix=DL.findIndex(d=>d.id===act.id);if(ix<1)return;const pv=DL[ix-1],Za=await designZ(act.id),Zp=await designZ(pv.id);if(!Za||!Zp||Za===Zp)return;
+  const hit=[];for(const sa of subs()){const SV=surveys().filter(s=>survSub(s)===sa&&(s.kind==='final'||s.kind==='fill'));if(!SV.length)continue;const fin=SV.some(s=>s.kind==='final');const TT=subTest(sa);let mx=0;for(let i=0;i<B.n;i++){if(!TT(i))continue;const a=Za[i],b=Zp[i];if(a===a&&b===b){const d=Math.abs(a-b);if(d>mx)mx=d}}if(mx>0.02)hit.push({sa,mx,fin})}
+  if(!hit.length)return;hit.sort((a,b)=>(b.fin-a.fin)||(b.mx-a.mx));const nf=hit.filter(x=>x.fin).length;
+  fr('Δ','#ff6b5b',act.name.split(' – ')[0]+' changed the design of '+hit.length+' part'+(hit.length>1?'s':'')+' already surveyed'+(nf?' ('+nf+' at final)':''),hit.slice(0,4).map(x=>x.sa.name+' '+(x.mx*100).toFixed(0)+' cm').join(', ')+' – re-check them',()=>{show('design')})}catch(e){console.error(e)}}
+function msaToday(el){const now=new Date(),hr=now.getHours(),td=today(),D=activeDesign(),Q=qtyRows(DZ[D.id])['T']||{fR:0,fD:0,cR:0,cD:0},SV=surveys();
+  el.append(msaSeg(),h('div',{style:'display:flex;align-items:flex-end;gap:10px;margin:0 0 12px'},h('div',{style:'min-width:0'},h('div',{class:'mut',style:'font-size:12.5px'},hr<12?'Good morning':hr<17?'Good afternoon':'Good evening'),
+      isSurveyor()?h('h1',{class:'pt'},TEAMME.name):h('h1',{class:'pt',html:'Eng. <span style="color:var(--am)">Sheraz</span> Abbasi'}),h('div',{class:'mut',style:'font-size:12.5px'},'Today – what is done, what is next, what needs you')),h('span',{class:'sp'}),
+    h('div',{style:'text-align:right;flex:none'},h('div',{style:'font:800 28px/1 var(--disp)'},String(now.getDate()).padStart(2,'0')),h('div',{class:'mut',style:'font-size:12px'},['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][now.getDay()]+' · '+MON[now.getMonth()]+' '+now.getFullYear()))));
+  // 1. the rotating 3D site + big numbers
+  const here=h('div',{class:'card'});msaHereFill(here);
+  const TS=SV.filter(s=>s.date===td),kp=(t,v,s2,col)=>h('div',{class:'card',style:'padding:12px 14px;margin:0'},h('div',{class:'mut',style:'font-size:12px;font-weight:600'},t),h('div',{style:'font:800 24px/1.2 var(--disp);color:'+col},v),h('div',{class:'mut',style:'font-size:11.5px'},s2));
+  const ph=h('b',{},'…');
+  const kgrid=h('div',{style:'display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px'},kp('Surveys today',String(TS.length),TS.filter(s=>s.kind==='fill').length+' fill · '+TS.filter(s=>s.kind!=='fill').length+' other','#4c9aff'),kp('WIRs today',String(TS.filter(s=>s.wir).length),TS.filter(s=>s.cwir).length+' with Civil WIR','#ffb020'),kp('Points today',fmt(TS.reduce((a,s)=>a+(+s.n||0),0)),'surveyed today','#3fb68b'),h('div',{class:'card',style:'padding:12px 14px;margin:0'},h('div',{class:'mut',style:'font-size:12px;font-weight:600'},'Photos today'),h('div',{style:'font:800 24px/1.2 var(--disp);color:#b58cff'},ph),h('div',{class:'mut',style:'font-size:11.5px'},'go into the day report')));
+  dbGet('rph:'+td).then(L=>{ph.textContent=String((L||[]).length)}).catch(()=>{ph.textContent='0'});
+  let hero=null;try{hero=heroEl();heroUpdate(Q,D)}catch(e){console.error(e)}
+  el.append(h('div',{style:'display:flex;flex-wrap:wrap;gap:14px;margin-bottom:14px'},h('div',{style:'flex:999 1 520px;min-width:0'},hero||h('div',{class:'card mut'},'3D view could not start on this device')),h('div',{style:'flex:1 1 300px;min-width:0;display:flex;flex-direction:column;gap:12px'},here,kgrid)));
+  // 2. needs attention + WIR follow-up + ready for next layer
+  const noC=SV.filter(s=>s.wir&&!s.cwir&&(s.date||'')>=addDays(td,-45)),noS=SV.filter(s=>!survSub(s)&&!svSaName(s)&&['fill','prep','cut','final'].includes(s.kind)&&(s.date||'')>=addDays(td,-45));
+  const fu=h('div',{class:'card'},h('div',{class:'ct'},h('h3',{},'📝 WIR follow-up'),h('span',{class:'mut',style:'font-size:11px'},'last 45 days')));
+  const fr=(ic,col,tx,s2,fn)=>fu.append(h('button',{class:'it',onclick:fn},h('span',{class:'ic',style:'background:'+col+'26;color:'+col},ic),h('span',{style:'min-width:0'},h('b',{},tx),s2?h('span',{class:'s'},s2):null),h('span',{class:'go'},'›')));
+  if(noC.length)fr('#','#ffb020',noC.length+' survey'+(noC.length>1?'s':'')+' without a Civil WIR No.',noC.slice(0,4).map(s=>'WIR-'+String(s.wir).padStart(4,'0')).join(', ')+(noC.length>4?' …':''),()=>{svView='wir';lsSet('as2_svv','wir');show('surv')});
+  if(noS.length)fr('▦','#ff8a5b',noS.length+' survey'+(noS.length>1?'s':'')+' without a sub-area',noS.slice(0,3).map(s=>s.wir?'WIR-'+String(s.wir).padStart(4,'0'):dmy(s.date)).join(', ')+' – paste the IR or type the part',()=>{svView='sub';lsSet('as2_svv','sub');show('surv')});
+  if(!noC.length&&!noS.length)fu.append(h('div',{class:'mut',style:'font-size:12.5px'},'✓ Every recent WIR has its Civil number and sub-area.'));
+  msaIfcAlert(fr);
+  const rd=h('div',{class:'card'},h('div',{class:'ct'},h('h3',{},'🧱 Ready for the next layer'),h('span',{class:'mut',style:'font-size:11px'},'tell the foreman')));
+  const RL=msaReady();if(!RL.length)rd.append(h('div',{class:'mut',style:'font-size:12.5px'},'No sub-area has surveys yet.'));
+  for(const x of RL.slice(0,8))rd.append(h('button',{class:'it',onclick:()=>qtySheet('sub',x.sa.id)},h('span',{class:'ic',style:'background:#ffb02026;color:#ffb020'},x.nx.startsWith('Layer')?'L'+x.nx.split(' ')[1]:x.nx[0]),h('span',{style:'min-width:0'},h('b',{},x.sa.name+' → '+x.nx),h('span',{class:'s'},x.info+' · last '+(x.last.wir?'WIR-'+String(x.last.wir).padStart(4,'0'):'survey')+' · '+dmy(x.last.date))),h('span',{class:'go'},'›')));
+  if(RL.length>8)rd.append(h('button',{class:'btn sm',style:'margin-top:8px',onclick:()=>{svView='sub';lsSet('as2_svv','sub');show('surv')}},'All '+RL.length+' parts ›'));
+  el.append(h('div',{class:'grid2'},h('div',{},attnCard(),fu),h('div',{},rd)));
+  // 3. today's surveys + photos + end of day
+  const ts=h('div',{class:'card'},h('div',{class:'ct'},h('h3',{},TS.length?'📋 Today’s surveys':'📋 Latest surveys'),h('button',{class:'btn sm pri',onclick:()=>newSurvey()},'+ New survey')));
+  (TS.length?TS:SV.slice(0,4)).forEach(s=>ts.append(survItem(s)));if(!SV.length)ts.append(h('div',{class:'mut'},'No survey yet.'));
+  let pb=null;try{repKind='day';repDay=td;pb=sitePhotoBox()}catch(e){console.error(e)}
+  const eod=h('div',{class:'card'},h('div',{class:'ct'},h('h3',{},'📰 End of day')),h('div',{class:'mut',style:'font-size:12.5px;margin-bottom:10px'},'Daily report from today’s surveys, WIRs and photos – for '+(typeof ARP!=='undefined'&&ARP.to?ARP.to:'the Project Manager')+'.'),
+    h('div',{class:'row',style:'gap:8px;flex-wrap:wrap'},h('button',{class:'btn',style:'background:#25d366;color:#08131f;border-color:#25d366;font-weight:700',onclick:()=>{repKind='day';repDay=td;repAtlas('wa')}},'WhatsApp'),h('button',{class:'btn pri',onclick:()=>{repKind='day';repDay=td;repAtlas('pdf')}},'⬇ PDF'),h('button',{class:'btn',onclick:()=>{repKind='day';repDay=td;repAtlas('mail')}},'✉ E-mail'),h('button',{class:'btn',onclick:()=>{repKind='day';repDay=td;show('rep')}},'Preview')));
+  el.append(h('div',{class:'grid2'},h('div',{},ts),h('div',{},pb?h('div',{class:'card'},h('div',{class:'ct'},h('h3',{},'📷 Site photos today')),pb):null,eod)));
+  // 4. quick tools
+  const qk=(ic,tx,fn)=>h('button',{class:'btn',onclick:fn},ic+' '+tx);
+  el.append(h('div',{class:'card',style:'display:flex;flex-wrap:wrap;gap:8px;align-items:center'},h('b',{style:'font-size:13px;margin-right:4px'},'Quick:'),qk('➕','New survey',()=>newSurvey()),qk('📋','Paste IR',()=>newSurvey()),qk('🎯','Stake-out',()=>stakeStart()),qk('📅','Daily RL entry',()=>rlEntrySheet()),qk('✂️','Section',()=>sectStart()),qk('📍','Level finder',()=>levelFinder()),qk('🗺','Site map',()=>show('map')),qk('▦','Parts & layers',()=>{svView='sub';lsSet('as2_svv','sub');show('surv')})));
+}
+function rToday(){const el=$('#p-today');el.replaceChildren();if(MSA&&MSAV!=='dash'){try{msaToday(el);return}catch(e){console.error(e);el.replaceChildren()}}const now=new Date(),hr=now.getHours(),D=activeDesign(),Q=qtyRows(DZ[D.id])['T']||{fR:0,fD:0,cR:0,cD:0},SV=surveys();
   el.append(h('div',{style:'display:flex;align-items:flex-end;gap:10px;margin:2px 0 12px'},h('div',{style:'min-width:0'},h('div',{class:'mut',style:'font-size:12.5px'},hr<12?'Good morning':hr<17?'Good afternoon':'Good evening'),
       isSurveyor()?h('h1',{class:'pt'},TEAMME.name):h('h1',{class:'pt',html:'Eng. <span style="color:var(--am)">Sheraz</span> Abbasi'}),h('div',{class:'mut',style:'font-size:12.5px'},isSurveyor()?'Surveyor · Alomaier Trading & Contracting':'Survey Engineer · Alomaier Trading & Contracting')),h('span',{class:'sp'}),
     h('div',{style:'text-align:right;flex:none'},h('div',{style:'font:800 28px/1 var(--disp)'},String(now.getDate()).padStart(2,'0')),h('div',{class:'mut',style:'font-size:12px'},['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][now.getDay()]+' · '+MON[now.getMonth()]+' '+now.getFullYear()))));
   const pc=(a,b)=>b>0?a/b*100:0;
-  try{el.replaceChildren(ATLAS?atlasDash2():atlasDash());el.append(h('h2',{class:'pt',style:'margin:6px 0 10px;font-size:20px'},ATLAS?'More tools & site records':'More tools & records'))}catch(e){console.error(e);el.append(heroEl(),heroSummary());heroUpdate(Q,D)}
+  try{el.replaceChildren(ATLAS?atlasDash2():atlasDash());if(MSA)el.prepend(msaSeg());el.append(h('h2',{class:'pt',style:'margin:6px 0 10px;font-size:20px'},ATLAS?'More tools & site records':'More tools & records'))}catch(e){console.error(e);el.append(heroEl(),heroSummary());heroUpdate(Q,D)}
   const L=h('div',{}),Rr=h('div',{});el.append(h('div',{class:'grid2'},L,Rr));if(!ATLAS)Rr.append(attnCard());
   {const sp=speedData(),r7=(sp.d7.f+sp.d7.c)/7,PS=pileSum();const ADUP=new Set(['Finish forecast','Stake-out','RL audit','Area progress','Equipment','WIR register','Compaction','S-curve','Mass balance','CAD export','Satellite','Stockpiles','Stockpile register','Daily report',"Today's plan"]);const qb=(ic,t,s2,fn)=>ATLAS&&ADUP.has(t)?null:h('button',{class:'qt',onclick:fn},h('span',{class:'qi'},ic),h('b',{},t),h('small',{},s2));
     L.append(h('div',{class:'card'},h('div',{class:'ct'},h('h3',{},'Tools'),h('span',{class:'mut',style:'font-size:11px'},'v'+APPV+' · '+APPD)),h('div',{class:'qg'},
-      qb('📰','Daily report','site · equipment · PDF',()=>dsSheet()),qb('✂️','Section','cut a line on the map',()=>sectStart()),qb('🏁','Finish forecast','when each area ends',()=>fcSheet()),qb('🧱','Next layer','m³ · loads · days',()=>nlSheet()),qb('⛰','Stockpile register','left · trucks · surveys',()=>pileSheet()),qb('🎯','Stake-out','GPS · cut / fill here',()=>stakeStart()),qb('📏','RL audit','every area vs design',()=>rlAuditSheet()),qb('📅','Area progress','Gantt timeline',()=>ganttSheet()),
+      qb('📰','Daily report',MSA?'site · PDF':'site · equipment · PDF',()=>dsSheet()),qb('✂️','Section','cut a line on the map',()=>sectStart()),qb('🏁','Finish forecast','when each area ends',()=>fcSheet()),qb('🧱','Next layer','m³ · loads · days',()=>nlSheet()),qb('⛰','Stockpile register','left · trucks · surveys',()=>pileSheet()),qb('🎯','Stake-out','GPS · cut / fill here',()=>stakeStart()),qb('📏','RL audit','every area vs design',()=>rlAuditSheet()),qb('📅','Area progress','Gantt timeline',()=>ganttSheet()),
       qb('⚡','Speed',fmt(Math.round(r7))+' m³/day',()=>{qView='speed';lsSet('as2_qv','speed');show('qty')}),
       qb('🧊','3D view','before ⇄ now',()=>{show('map');setTimeout(()=>v3Open(),50)}),
       qb('🛰','Satellite','map + wadis',()=>{satOn=true;lsSet('as2_sat',true);show('map')}),
       qb('⛰','Stockpiles',fmt(Math.round(PS.left))+' m³ left',()=>{show('design');setTimeout(()=>{const c=[...document.querySelectorAll('#p-design .card')].pop();c&&c.scrollIntoView({behavior:'smooth'})},80)}),
-      qb('🚜','Equipment','machines & reports',()=>show('eq')),qb('📋','WIR register',surveys().filter(s=>s.wir).length+' WIRs · photos',()=>{svView='wir';lsSet('as2_svv','wir');show('surv')}),qb('📍','Level finder','design · NGL · layers',()=>levelFinder()),qb('🗓',"Today's plan",'what each place needs',()=>planSheet()),qb('💰','Measurement','monthly IPC sheet',()=>ipcSheet()),qb('🧪','Compaction',ctests().length+' tests',()=>ctSheet()),qb('📈','S-curve','plan vs actual',()=>{qView='scurve';lsSet('as2_qv','scurve');show('qty')}),...(canEdit()?[qb('📥','Team surveys',(pendingSubs().length?pendingSubs().length+' waiting':'approve / send back'),()=>subsSheet())]:[]),qb('⏱','Productivity','machine hours × m³',()=>prodSheet()),qb('⚖️','Mass balance','cut · fill · borrow',()=>massSheet()),qb('💧','Ponding check','low spots · slopes',()=>pondSheet()),qb('🛩','Drone','orthophoto · DSM',()=>droneSheet()),qb('📤','CAD export','DXF · LandXML',()=>cadSheet()),qb('🎯','BM check','GNSS + levelling',()=>bmCheck()))))}
+      MSA?null:qb('🚜','Equipment','machines & reports',()=>show('eq')),qb('📋','WIR register',surveys().filter(s=>s.wir).length+' WIRs · photos',()=>{svView='wir';lsSet('as2_svv','wir');show('surv')}),qb('📍','Level finder','design · NGL · layers',()=>levelFinder()),qb('🗓',"Today's plan",'what each place needs',()=>planSheet()),qb('💰','Measurement','monthly IPC sheet',()=>ipcSheet()),qb('🧪','Compaction',ctests().length+' tests',()=>ctSheet()),qb('📈','S-curve','plan vs actual',()=>{qView='scurve';lsSet('as2_qv','scurve');show('qty')}),...(canEdit()?[qb('📥','Team surveys',(pendingSubs().length?pendingSubs().length+' waiting':'approve / send back'),()=>subsSheet())]:[]),qb('⏱','Productivity','machine hours × m³',()=>prodSheet()),qb('⚖️','Mass balance','cut · fill · borrow',()=>massSheet()),qb('💧','Ponding check','low spots · slopes',()=>pondSheet()),qb('🛩','Drone','orthophoto · DSM',()=>droneSheet()),qb('📤','CAD export','DXF · LandXML',()=>cadSheet()),qb('🎯','BM check','GNSS + levelling',()=>bmCheck()))))}
   if(isSurveyor())L.append(h('div',{class:'card',style:'border-color:#ffb020'},h('div',{class:'ct'},h('h3',{},'My surveys'),h('button',{class:'lnk',onclick:()=>newSurvey()},'+ New survey')),
     h('div',{class:'mut',style:'font-size:12.5px;margin-bottom:6px'},'Signed in as '+TEAMME.name+'. A survey you save is sent to Eng. Sheraz Abbasi; it joins the site records when he approves it.'),
     ...((MYSUB||[]).length?MYSUB.slice(0,8).map(x=>{const c={wait:['Waiting','#ffb020'],ok:['Approved','#3ecf8e'],no:['Sent back','#ff6b6b']}[x.st]||['?','#888'];return h('div',{class:'it'},h('span',{class:'ic',style:'background:'+c[1]+'26;color:'+c[1]},x.st==='ok'?'✓':x.st==='no'?'✗':'…'),h('span',{style:'min-width:0'},h('b',{},kindName(x.meta.kind,x.meta.layer)+' · '+dmy(x.meta.date)),h('span',{class:'s',style:'display:block'},c[0]+' · '+fmt(x.n)+' pts · '+x.area+(x.why?' · '+x.why:''))))}):[h('div',{class:'mut',style:'font-size:12.5px'},'Nothing sent yet.')])));
@@ -829,6 +2136,56 @@ function wirImport(){if(!guard())return;const ta=h('textarea',{style:'min-height
       let rm=0;if(cln.checked)for(const x of subs())if(subMain(x.name)&&!subUsers(x)){M.del[x.id]=Date.now();rm++}
       for(const k in AREA_CACHE)delete AREA_CACHE[k];saveMeta();close();await recalc();
       toast(n+' surveys updated · '+ns+' sub-areas named'+(rm?' · '+rm+' old removed':'')+(miss.length?' · not in app: '+miss.join(', '):''))}},'Apply')])}
+function MSANAV(){const sv=v=>()=>{svView=v;lsSet('as2_svv',v);show('surv')};return [['Today',()=>msaView('today')],['Dashboard',()=>msaView('dash')],['Map','map'],['Design / NGL','design'],['Surveys & WIR',sv('list')],['Parts',sv('sub')],['Layers','fill'],['Quantities','qty'],['Stockpile','pile'],['Reports','rep']]}
+function partData(sa){const Z=DZ[activeDesign().id],r=subLadder(sa,Z),TT=subTest(sa);let ng=0,nn=0,dz=0,nd=0;for(let i=0;i<B.n;i++){if(!TT(i))continue;if(G[i]===G[i]){ng+=G[i];nn++}if(Z&&Z[i]===Z[i]){dz+=Z[i];nd++}}
+  const rows=r.SV.map(s=>{const st=STAT[s.id]||{},T=st.T&&st.T.n?st.T:null;return {s,stage:s.kind==='fill'?'Layer '+(s.layer||'?'):kindName(s.kind,s.layer),wir:s.wir?String(s.wir).padStart(4,'0'):'–',cw:s.cwir?String(s.cwir).padStart(4,'0'):'–',date:dmy(s.date),n:+s.n||0,th:T?(T.sum/T.n):null,vf:st.vf||0}});
+  const nx=(msaReady().find(x=>x.sa.id===sa.id)||{}).nx||(r.SV.some(s=>s.kind==='final')?'done':'–');
+  return {r,rows,ngl:nn?ng/nn:null,des:nd?dz/nd:null,area:Math.abs(polyArea(sa.c)),fill:rows.reduce((a,x)=>a+x.vf,0),nx}}
+function partQrText(sa,X){const L=[ 'M.S Abbasi Survey Atlas · Khuzam 4','Sub-area '+sa.name+' · '+sa.area];for(const x of X.rows)L.push(x.stage+' · WIR-'+x.wir+' / Civil '+x.cw+' · '+x.date+(x.th!=null?' · '+x.th.toFixed(2)+' m':''));L.push('Next: '+X.nx,'Printed '+dmy(today())+' · '+ARP.by);return san_(L.join('\n')).slice(0,1200)}
+function qrCanvas(txt,px){const q=new QRLib(-1,QRLevel.M);q.addData(txt);q.make();const n=q.getModuleCount(),m=4,s=Math.max(2,Math.floor((px||220)/(n+m*2))),c=document.createElement('canvas');c.width=c.height=(n+m*2)*s;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.fillStyle='#000';for(let r_=0;r_<n;r_++)for(let c_=0;c_<n;c_++)if(q.isDark(r_,c_))x.fillRect((c_+m)*s,(r_+m)*s,s,s);return c}
+function partSvg(sa){const NB=subs().filter(x=>x.id!==sa.id&&x.c&&x.c.length>2),bb=bboxOf(sa.c),pad=Math.max(bb.e1-bb.e0,bb.n1-bb.n0)*0.35+5,e0=bb.e0-pad,e1=bb.e1+pad,n0=bb.n0-pad,n1=bb.n1+pad,W=400,H=Math.max(160,Math.min(300,W*(n1-n0)/(e1-e0))),sx=W/(e1-e0),sy=H/(n1-n0),s_=Math.min(sx,sy),P=q=>((q[0]-e0)*s_).toFixed(1)+','+(H-(q[1]-n0)*s_).toFixed(1);
+  let o='<svg viewBox="0 0 '+W+' '+H+'" width="100%" style="display:block;background:#0a1730;border-radius:10px">';for(const x of NB){const b=x.bb||(x.bb=bboxOf(x.c));if(b.e1<e0||b.e0>e1||b.n1<n0||b.n0>n1)continue;let cx=0,cy=0;x.c.forEach(q=>{cx+=q[0];cy+=q[1]});cx/=x.c.length;cy/=x.c.length;o+='<polygon points="'+x.c.map(P).join(' ')+'" fill="#4c9aff22" stroke="#4c9aff" stroke-width="1.2"/><text x="'+((cx-e0)*s_).toFixed(0)+'" y="'+(H-(cy-n0)*s_).toFixed(0)+'" fill="#9db0c8" font-size="10" text-anchor="middle">'+escG(x.name.replace(/^M4-?P?\d*-?/,''))+'</text>'}
+  let cx=0,cy=0;sa.c.forEach(q=>{cx+=q[0];cy+=q[1]});cx/=sa.c.length;cy/=sa.c.length;o+='<polygon points="'+sa.c.map(P).join(' ')+'" fill="#2f7bd055" stroke="#ffb020" stroke-width="2.5"/><text x="'+((cx-e0)*s_).toFixed(0)+'" y="'+(H-(cy-n0)*s_).toFixed(0)+'" fill="#fff" font-size="13" font-weight="700" text-anchor="middle">'+escG(sa.name)+'</text></svg>';return o}
+async function passSheet(sa){if(typeof sa==='string')sa=subs().find(x=>x.id===sa);if(!sa)return;const X=partData(sa),ov=sheetOpen('Sub-area passport – '+sa.name),c=ov.body;
+  const k=(t,v,col)=>h('div',{class:'k'},h('b',{style:col?'color:'+col:''},v),h('small',{},t));
+  const tl=h('div',{class:'card'},h('div',{class:'ct'},h('h3',{},'From NGL to final')));
+  tl.append(h('div',{class:'it',style:'cursor:default'},h('span',{class:'ic',style:'background:#7a5a1c40;color:#d8b46a'},'N'),h('span',{style:'min-width:0'},h('b',{},'NGL – original ground'),h('span',{class:'s'},X.ngl!=null?'average RL '+X.ngl.toFixed(3)+' m':'no NGL here'))));
+  for(const x of X.rows)tl.append(h('button',{class:'it',onclick:()=>survSheet(x.s)},h('span',{class:'ic',style:'background:#3fb68b30;color:#3fb68b'},x.s.kind==='fill'?'L'+(x.s.layer||''):kindName(x.s.kind)[0]),h('span',{style:'min-width:0'},h('b',{},x.stage+' · WIR-'+x.wir+' / Civil '+x.cw),h('span',{class:'s'},x.date+' · '+fmt(x.n)+' pts'+(x.th!=null?' · thickness '+x.th.toFixed(3)+' m':'')+(x.vf?' · '+fmt(Math.round(x.vf))+' m³':''))),h('span',{class:'go'},'›')));
+  if(X.nx&&X.nx!=='done'&&X.nx!=='–')tl.append(h('div',{class:'it',style:'cursor:default;border:1px dashed #ffb020'},h('span',{class:'ic',style:'background:#ffb02026;color:#ffb020'},'→'),h('span',{},h('b',{},'Next: '+X.nx),h('span',{class:'s'},'not surveyed yet'))));
+  const qr=qrCanvas(partQrText(sa,X),220);qr.style.cssText='width:150px;height:150px;border-radius:8px;background:#fff';
+  c.append(h('div',{class:'mut',style:'font-size:12.5px;margin-bottom:10px'},sa.area+' · plan area '+fmt(Math.round(X.area))+' m² · border made once from its first survey'+(X.des!=null?' · design RL avg '+X.des.toFixed(3)+' m':'')),
+    h('div',{class:'card'},h('div',{class:'kk k4'},k('layers done',X.r.top+(X.r.need?' of '+X.r.need:'')),k('surveys',String(X.rows.length)),k('fill placed',fmt(Math.round(X.fill))+' m³','#4c9aff'),k('next',X.nx,'#ffb020'))),
+    h('div',{class:'grid2'},h('div',{},tl),h('div',{},h('div',{class:'card',html:partSvg(sa)}),h('div',{class:'card',style:'display:flex;gap:12px;align-items:center'},qr,h('div',{class:'mut',style:'font-size:12.5px'},'Scan with any phone camera – it shows this part’s layers, WIR and Civil WIR numbers and dates. No internet or sign-in needed.')))),
+    h('div',{class:'row',style:'gap:8px;flex-wrap:wrap'},h('button',{class:'btn pri',onclick:()=>passPdf(sa)},'⬇ Passport PDF'),h('button',{class:'btn',onclick:()=>{ov.close();subJoin(sa)}},'🧲 Join to neighbours'),h('button',{class:'btn',onclick:()=>{ov.close();subDraw(subOf(sa),sa)}},'Edit corners / name'),h('button',{class:'btn',onclick:()=>{ov.close();qtySheet('sub',sa.id)}},'Quantities')))}
+async function passPdf(sa){toast('Making the passport PDF…');try{await pdfLibs();const X=partData(sa),{jsPDF}=window.jspdf,doc=new jsPDF({unit:'mm',format:'a4'}),W=210,LG=await logoJ();
+  doc.setFillColor(16,27,38);doc.rect(0,0,W,24,'F');if(LG)doc.addImage(LG,'JPEG',8,4,16,16);doc.setTextColor(255,211,107);doc.setFont('helvetica','bold');doc.setFontSize(14);doc.text('M.S ABBASI SURVEY ATLAS',28,11);doc.setTextColor(255,255,255);doc.setFontSize(9);doc.setFont('helvetica','normal');doc.text(san_('Alomaier Trading & Contracting | Khuzam 4 Enabling Earthworks | Client NHC'),28,17);
+  doc.setTextColor(28,39,51);doc.setFont('helvetica','bold');doc.setFontSize(16);doc.text(san_('Sub-area passport - '+sa.name),10,34);doc.setFont('helvetica','normal');doc.setFontSize(9.5);doc.setTextColor(110,120,130);doc.text(san_(sa.area+' | plan area '+fmt(Math.round(X.area))+' m2 | printed '+dmy(today())),10,40);
+  const qr=qrCanvas(partQrText(sa,X),300).toDataURL('image/png');doc.addImage(qr,'PNG',W-48,28,38,38);
+  doc.setTextColor(28,39,51);doc.setFontSize(10);const kv=[['Layers done',X.r.top+(X.r.need?' of '+X.r.need:'')],['Surveys',String(X.rows.length)],['Fill placed',fmt(Math.round(X.fill))+' m3'],['Next',X.nx],['NGL avg RL',X.ngl!=null?X.ngl.toFixed(3):'-'],['Design avg RL',X.des!=null?X.des.toFixed(3):'-']];kv.forEach(([a,b],j)=>{const x=10+(j%3)*48,y=50+Math.floor(j/3)*9;doc.setFont('helvetica','normal');doc.setTextColor(110,120,130);doc.text(san_(a),x,y);doc.setFont('helvetica','bold');doc.setTextColor(28,39,51);doc.text(san_(b),x,y+4.5)});
+  doc.autoTable({startY:72,head:[['Stage','Survey WIR','Civil WIR','Date','Points','Avg thickness (m)','Fill (m3)']],body:[['NGL - original ground','-','-','-','-','-','-']].concat(X.rows.map(x=>[san_(x.stage),x.wir,x.cw,x.date,fmt(x.n),x.th!=null?x.th.toFixed(3):'-',x.vf?fmt(Math.round(x.vf)):'-'])).concat(X.nx&&X.nx!=='done'&&X.nx!=='–'?[[san_('Next: '+X.nx),'','','','','','']]:[]),styles:{fontSize:9},headStyles:{fillColor:[16,27,38],textColor:[255,211,107]},alternateRowStyles:{fillColor:[245,247,249]},margin:{left:10,right:10}});
+  let y=doc.lastAutoTable.finalY+8;const bb=bboxOf(sa.c),bw=90,bh=60,s=Math.min(bw/(bb.e1-bb.e0||1),bh/(bb.n1-bb.n0||1)),ox=10,oy=y;doc.setDrawColor(200,205,210);doc.rect(ox,oy,bw,bh);doc.setDrawColor(242,183,5);doc.setLineWidth(0.6);const pt=q=>[ox+(q[0]-bb.e0)*s,oy+bh-(q[1]-bb.n0)*s];for(let j=0;j<sa.c.length;j++){const a=pt(sa.c[j]),b=pt(sa.c[(j+1)%sa.c.length]);doc.line(a[0],a[1],b[0],b[1])}doc.setLineWidth(0.2);doc.setFontSize(8);doc.setTextColor(110,120,130);doc.text('Border of '+san_(sa.name)+' (from its first survey)',ox,oy+bh+4);
+  doc.setFontSize(9);doc.setTextColor(28,39,51);doc.text(san_('Prepared by: '+ARP.by+' ('+ARP.byRole+')'),10,287);doc.text(san_('Sent to: '+ARP.toRole+' '+ARP.to),W-10,287,{align:'right'});
+  saveBlob(doc.output('blob'),'Passport_'+sa.name.replace(/[^A-Za-z0-9-]+/g,'_')+'_'+today()+'.pdf')}catch(e){console.error(e);toast('PDF: '+e.message)}}
+/* ---------- check before WIR (in the survey form) ---------- */
+function preWirCheck(f,s){const out=[];let P=parsePts(f.txt.value);if(!P.length&&s&&PTS[s.id])P=PTS[s.id].E?toObjs(PTS[s.id],3000):PTS[s.id];if(!P||!P.length)return null;
+  const kind=f.kind.value,lay=+f.layer.value||0,r=irParse(f.ir.value),nm=f.saN.value.trim(),sa=nm?subs().find(x=>saKey(x.name)===saKey(nm)):null,Z=DZ[designFor(f.date.value||today()).id]||DZ[activeDesign().id],tol=M.tol||0.1;
+  // 1 IR
+  if(!f.ir.value.trim())out.push([null,'Inspection Request','not pasted – nothing to compare']);else{const bad=[];if(r.kind&&r.kind!==kind)bad.push('IR says '+(KIND[r.kind]||KIND.other)[0]);if(r.layer&&kind==='fill'&&lay&&r.layer!==lay)bad.push('IR says layer '+r.layer);if(r.sub&&nm&&saKey(r.sub)!==saKey(nm))bad.push('IR says '+r.sub);out.push([!bad.length,'Matches the Inspection Request',bad.length?bad.join(' · '):(r.sub||nm||'')+(kind==='fill'&&lay?' · layer '+lay:'')])}
+  // 2 border
+  if(!nm)out.push([null,'Inside the sub-area border','no sub-area name']);else if(!sa)out.push([true,'Inside the sub-area border','new part – its border will be made from these points']);else{let k=0;for(const p of P)if(inPoly(p.e,p.n,sa.c))k++;const pc=k/P.length*100;out.push([pc>=80,'Inside the sub-area border',pc.toFixed(0)+'% of the points inside '+sa.name])}
+  // 3 previous layer
+  if(sa&&(kind==='fill'||kind==='final')){const SV=surveys().filter(x=>x.id!==(s&&s.id)&&survSub(x)===sa);let need,ok;if(kind==='final'){need='last layer';ok=SV.some(x=>x.kind==='fill')}else if(lay<=1){need='preparation';ok=SV.some(x=>x.kind==='prep')||!SV.length}else{need='layer '+(lay-1);ok=SV.some(x=>x.kind==='fill'&&+x.layer===lay-1)}const pv=SV.filter(x=>kind==='final'?x.kind==='fill':lay<=1?x.kind==='prep':x.kind==='fill'&&+x.layer===lay-1)[0];out.push([ok,'Previous layer surveyed',ok?(pv?need+' · '+(pv.wir?'WIR-'+String(pv.wir).padStart(4,'0'):dmy(pv.date)):'first survey of this part'):need+' of this part is not in the app'])}else out.push([null,'Previous layer surveyed',sa?'not needed for this work':'new part']);
+  // 4 thickness
+  if(kind==='fill'||kind==='prep'){let sm=0,n=0,mn=1e9,mx=-1e9;for(const p of P){const i=nearestBase(p.e,p.n);if(i<0)continue;const g=CUR[i];if(!(g===g))continue;const d=p.z-g;sm+=d;n++;if(d<mn)mn=d;if(d>mx)mx=d}if(!n)out.push([null,'Layer thickness','no ground under these points']);else{const av=sm/n,want=kind==='prep'?-PD():LT(),ok=Math.abs(av-want)<=0.05;out.push([ok,'Layer thickness','average '+av.toFixed(3)+' m (want '+want.toFixed(2)+') · min '+mn.toFixed(2)+' / max '+mx.toFixed(2)])}}else out.push([null,'Layer thickness','not a fill layer']);
+  // 5 coverage
+  {const Q=P.length>500?P.filter((_,j)=>j%Math.ceil(P.length/500)===0):P;let g=0;for(const a of Q){let b=1e9;for(const c of Q){if(c===a)continue;const d=(a.e-c.e)**2+(a.n-c.n)**2;if(d<b)b=d}if(b<1e9&&b>g)g=b}g=Math.sqrt(g);out.push([P.length>=5&&g<=20,'Enough points, no gaps',P.length+' points · largest gap '+g.toFixed(1)+' m (limit 20 m)'])}
+  // 6 design
+  if(Z){const hi=[];let top=0;for(const p of P){const i=nearestBase(p.e,p.n);if(i<0||!(Z[i]===Z[i]))continue;const d=p.z-Z[i];if(d>tol){hi.push(p.id||'?');if(d>top)top=d}}out.push([!hi.length,'Against design',hi.length?hi.length+' points above design (up to +'+top.toFixed(2)+' m): '+hi.slice(0,6).join(', ')+(hi.length>6?' …':''):'no point above design (±'+(tol*100).toFixed(0)+' cm)'])}
+  return out}
+function preWirBox(f,s){const box=h('div',{class:'card',style:'margin:8px 0;background:var(--p2)'});let tm=0;const run=()=>{clearTimeout(tm);tm=setTimeout(()=>{let L;try{L=preWirCheck(f,s)}catch(e){console.error(e);L=null}box.replaceChildren();if(!L){box.append(h('div',{class:'mut',style:'font-size:12.5px'},'✓ Check before WIR – add the points to see the 6 checks.'));return}const ok=L.filter(x=>x[0]===true).length,bad=L.filter(x=>x[0]===false).length;
+    box.append(h('div',{class:'ct'},h('h3',{},'Check before WIR'),h('b',{style:'font:800 20px var(--disp);color:'+(bad?'#ff8a5b':'#3fb68b')},ok+'/'+L.length)));for(const [o,t_,d] of L)box.append(h('div',{class:'row',style:'gap:10px;align-items:flex-start;padding:6px 0;border-top:1px solid var(--ln)'},h('span',{style:'width:20px;height:20px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:#08131f;background:'+(o===true?'#3fb68b':o===false?'#ff8a5b':'#6f86a6')},o===true?'✓':o===false?'!':'–'),h('div',{style:'min-width:0'},h('b',{style:'font-size:13px'},t_),h('div',{class:'mut',style:'font-size:11.5px'},d))));
+    if(bad)box.append(h('div',{class:'mut',style:'font-size:11.5px;margin-top:6px'},'You can still save – fix the points or send the WIR with a note.'))},350)};
+  for(const k of ['txt','ir','saN','layer','date'])f[k].addEventListener('input',run);f.kind.addEventListener('change',run);box.run=run;run();let last=f.txt.value;const iv=setInterval(()=>{if(!document.body.contains(box)&&last!==null){if(box._seen){clearInterval(iv);return}}else box._seen=true;if(f.txt.value!==last){last=f.txt.value;run()}},1200);return box}
 function subLadder(sa,Z){const SV=surveys().filter(s=>{const q=survSub(s);return q&&q.id===sa.id}).sort((a,b)=>(a.date||'').localeCompare(b.date||'')||(+a.wir||0)-(+b.wir||0));
   let need=0;try{if(Z){const o=qtyOf(subTest(sa),Z);const st=layStats(o.lN);need=st?st.most:0}}catch(e){}
   const by={};for(const s of SV){const k=s.kind==='fill'?'L'+(s.layer||0):s.kind;(by[k]=by[k]||[]).push(s)}
@@ -838,13 +2195,13 @@ function subLadder(sa,Z){const SV=surveys().filter(s=>{const q=survSub(s);return
   const cut=(by.cut||[]).map((s,i)=>chip('Cut '+(i+1),[s],KIND.cut[1]));const fin=by.final?[chip('Final',by.final,KIND.final[1])]:[];const ws=(by.waste||[]).map((s,i)=>chip('Removal '+(i+1),[s],KIND.waste[1]));const ot=(by.other||[]).map((s,i)=>chip('Other '+(i+1),[s],KIND.other[1]));
   const done=SV.filter(s=>s.kind==='fill').map(s=>+s.layer||0);const top=done.length?Math.max(...done):0;
   const nc=(by.cut||[]).length;const sum=[top||need?'layer '+top+(need>top?' of '+need:''):'',nc?'cut stage '+nc:'',by.final?'final done':''].filter(Boolean).join(' · ');return {SV,need,top,sum,el:h('div',{},row.length?h('div',{class:'lrow'},...row):null,(cut.length||fin.length)?h('div',{class:'lrow'},...cut,...fin):null,(ws.length||ot.length)?h('div',{class:'lrow'},...ws,...ot):null,SV.length?null:h('div',{class:'mut',style:'font-size:12px'},'No survey saved in this sub-area yet.'))}}
-function subBook(el){const Z=ready?DZ[activeDesign().id]:null;const ALL=subs();const areas=[...new Set(ALL.map(x=>x.area))].sort();
+function subBook(el){if(MSA)el.append(h('div',{class:'mut',style:'font-size:12px;margin-bottom:6px'},'Parts & layers – tap “Passport” for the full story of a part (PDF + QR).'));const Z=ready?DZ[activeDesign().id]:null;const ALL=subs();const areas=[...new Set(ALL.map(x=>x.area))].sort();
   el.append(h('div',{class:'mut',style:'font-size:12.5px;margin-bottom:10px'},'Main areas stay as they are. Every sub-area (part) keeps its own layers: each new layer you save with the same sub-area name shows here in the same row. A new part makes a new sub-area. Tap a layer to open its survey.'));
   const q=h('input',{placeholder:'Find sub-area, e.g. 0015',style:'max-width:260px;margin-bottom:10px'});el.append(q);const box=h('div');el.append(box);
   const draw=()=>{box.replaceChildren();const f=q.value.trim().toUpperCase().replace(/[^A-Z0-9]/g,'');
     for(const an of areas){const L=ALL.filter(x=>x.area===an&&(!f||String(x.name).toUpperCase().replace(/[^A-Z0-9]/g,'').includes(f))).sort((a,b)=>String(a.name).localeCompare(String(b.name),undefined,{numeric:true}));if(!L.length)continue;
       const c=h('div',{class:'card'},h('div',{class:'ct'},h('h3',{},an.replace('AREA ','Area ')+' · '+L.length+' sub-area'+(L.length>1?'s':''))));
-      for(const sa of L){const r=subLadder(sa,Z);c.append(h('div',{class:'lbk'},h('div',{class:'row',style:'gap:8px;align-items:center;margin-bottom:6px'},h('span',{style:'width:12px;height:12px;border-radius:3px;flex:none;background:'+(sa.col||subCol(sa))}),h('b',{style:'font-size:14px'},sa.name),h('span',{class:'mut',style:'font-size:12px'},r.SV.length+' survey'+(r.SV.length===1?'':'s')+(r.sum?' · '+r.sum:'')),h('span',{class:'sp'}),h('button',{class:'btn sm',onclick:()=>qtySheet('sub',sa.id)},'Quantities ›')),r.el))}
+      for(const sa of L){const r=subLadder(sa,Z);c.append(h('div',{class:'lbk'},h('div',{class:'row',style:'gap:8px;align-items:center;margin-bottom:6px'},h('span',{style:'width:12px;height:12px;border-radius:3px;flex:none;background:'+(sa.col||subCol(sa))}),h('b',{style:'font-size:14px'},sa.name),h('span',{class:'mut',style:'font-size:12px'},r.SV.length+' survey'+(r.SV.length===1?'':'s')+(r.sum?' · '+r.sum:'')),h('span',{class:'sp'}),MSA?h('button',{class:'btn sm pri',onclick:()=>passSheet(sa)},'Passport'):null,h('button',{class:'btn sm',onclick:()=>qtySheet('sub',sa.id)},'Quantities ›')),r.el))}
       box.append(c)}
     const no=surveys().filter(s=>!survSub(s)&&s.kind!=='other');if(no.length&&!f)box.append(h('div',{class:'card'},h('div',{class:'ct'},h('h3',{},'No sub-area yet ('+no.length+')')),h('div',{class:'mut',style:'font-size:12px;margin-bottom:6px'},'Open one and type the sub-area name (or paste the Inspection Request), or use ⇪ Import WIR summary.'),...no.slice(0,40).map(survItem)));
     if(!box.children.length)box.append(h('div',{class:'mut'},'No sub-area found.'))};
@@ -858,7 +2215,7 @@ function surveyForm(s,onSave){const isNew=!s;s=s||{date:today(),surveyor:lsGet('
   
   const upd=()=>{const P=parsePts(f.txt.value);saFill(P);if(!P.length){prev.textContent=isNew?'No points read yet.':'Leave empty to keep the '+fmt(s.n)+' points already saved.';return}const pl=placeOf(P);const L=saList(P);prev.textContent=P.length+' points read · '+pl.txt+(L.best?' · inside sub-area '+subs().find(x=>x.id===L.best).name:'')};
   f.txt.oninput=upd;const say=t=>{prev.textContent=t};
-  const irGo=(apply)=>{const r=irParse(f.ir.value);const bits=[];if(r.kind){bits.push((KIND[r.kind]||KIND.other)[0]);if(apply)f.kind.value=r.kind}if(r.layer&&r.kind==='fill'){bits.push('layer '+r.layer);if(apply)f.layer.value=r.layer}if(r.phase)bits.push('Phase '+r.phase);if(r.zone)bits.push('Zone '+String(r.zone).padStart(2,'0'));if(r.area)bits.push('Area '+String(r.area).padStart(2,'0'));if(r.sub){bits.push('Sub-area '+r.sub);if(apply&&(!f.saN.value.trim()||subMain(f.saN.value)||/PART/i.test(f.saN.value)))f.saN.value=r.sub;if(apply&&!f.wref.value.trim())f.wref.value=r.sub}f.irI.textContent=bits.length?'Read: '+bits.join(' · '):(f.ir.value.trim()?'Nothing recognised – fill the fields below by hand.':'')};f.ir.oninput=()=>irGo(true);irGo(false);
+  const irGo=(apply)=>{const r=irParse(f.ir.value);const bits=[];if(r.kind){bits.push((KIND[r.kind]||KIND.other)[0]);if(apply)f.kind.value=r.kind}if(r.layer&&(r.kind==='fill'||!r.kind)){if(!r.kind){bits.push('Fill layer');if(apply)f.kind.value='fill'}bits.push('layer '+r.layer);if(apply)f.layer.value=r.layer}if(r.phase)bits.push('Phase '+r.phase);if(r.zone)bits.push('Zone '+String(r.zone).padStart(2,'0'));if(r.area)bits.push('Area '+String(r.area).padStart(2,'0'));if(r.sub){bits.push('Sub-area '+r.sub);if(apply&&(!f.saN.value.trim()||subMain(f.saN.value)||/PART/i.test(f.saN.value)))f.saN.value=r.sub;if(apply&&!f.wref.value.trim())f.wref.value=r.sub}f.irI.textContent=bits.length?'Read: '+bits.join(' · '):(f.ir.value.trim()?'Nothing recognised – fill the fields below by hand.':'')};f.ir.oninput=()=>irGo(true);irGo(false);
   const src=srcRow((t,name,how,photo)=>{if(how==='plain'&&(/\.xml$/i.test(name)||/<LandXML/i.test(t.slice(0,4000)))){const r=readPoints(t,name,'vertices');f.txt.value=toObjs(r.T).map(p=>[p.id,p.n.toFixed(3),p.e.toFixed(3),p.z.toFixed(3)].join(',')).join('\n')}else f.txt.value=t;upd();if(how==='rows'){const n=t?t.split('\n').length:0;prev.textContent=(n?n+' rows read from '+name+(photo?' (photo – please check the numbers below; on WIR sheets the finished level is used)':'')+' · ':'No point rows found in '+name+'. ')+prev.textContent}},say);upd();
   const body=h('div',{},h('datalist',{id:'whoL'},...who.map(w=>h('option',{value:w}))),
     h('div',{class:'f2'},h('label',{class:'f'},h('span',{},'Date'),f.date),h('label',{class:'f'},h('span',{},'Surveyor'),f.who)),
@@ -868,7 +2225,7 @@ function surveyForm(s,onSave){const isNew=!s;s=s||{date:today(),surveyor:lsGet('
     h('div',{class:'f2'},h('label',{class:'f'},h('span',{},'Submitted on'),f.sub),h('span',{})),
     h('div',{class:'f2'},h('label',{class:'f'},h('span',{},'Location ref.'),f.wref),h('label',{class:'f'},h('span',{},'Description'),f.desc)),
     h('div',{class:'f2'},h('div',{class:'f'},h('span',{},'Sub-area name'),f.sa,f.saN,f.saD,h('div',{class:'mut',style:'font-size:11.5px'},'You give the name. A new name makes a new sub-area – its border is drawn from the outer points of this survey. A name already used puts this survey in that sub-area. Empty = no sub-area. Area 01, 02… on the map are the main areas.')),h('label',{class:'f'},h('span',{},'Note'),f.note)),
-    s.builtin?h('div',{class:'mut',style:'font-size:12px'},'Points of this WIR are built in and stay as they are.'):[h('div',{class:'f'},h('span',{},'Get the points from'),src),h('label',{class:'f'},h('span',{},'Points (check or type them here)'),f.txt),prev],
+    s.builtin?h('div',{class:'mut',style:'font-size:12px'},'Points of this WIR are built in and stay as they are.'):[h('div',{class:'f'},h('span',{},'Get the points from'),src),h('label',{class:'f'},h('span',{},'Points (check or type them here)'),f.txt),prev,MSA?preWirBox(f,isNew?null:s):null],
     h('div',{class:'mut',style:'font-size:12px'},'Area, zone and phase are found from the points. The quantity is the change from the ground before this survey.'));
   modal(isNew?'New survey':'Edit survey',body,close=>[h('button',{class:'btn',onclick:close},'Cancel'),h('button',{class:'btn pri',onclick:async()=>{
       const P=s.builtin?null:parsePts(f.txt.value);if(isNew&&(!P||!P.length)){toast('Add the survey points first');return}
@@ -2022,7 +3379,7 @@ function qtySheet(type,key){if(!ready)return;const D=activeDesign(),Z=DZ[D.id];Q
       g.type==='area'||g.type==='sub'?h('div',{class:'row',style:'gap:8px;margin:4px 0 8px'},h('button',{class:'btn sm',onclick:()=>stakeOut(g)},'📐 Stakeout file (GSI / SDR / CSV)'),h('button',{class:'btn sm',onclick:()=>cadSheet(g)},'📤 DXF / LandXML'),h('button',{class:'btn sm',onclick:()=>pondSheet(g)},'💧 Ponding check')):null,
       g.type==='area'?h('div',{class:'row',style:'gap:8px;margin:4px 0 12px'},h('button',{class:'btn sm',onclick:()=>{close();subDraw(g.ai)}},'+ Sub-area (draw on map)'),h('button',{class:'btn sm',onclick:()=>{close();v3Open(g.ai)}},'🧊 3D')):null,
       g.type==='sub'?h('div',{class:'row',style:'gap:8px;margin:4px 0 12px'},h('button',{class:'btn sm',onclick:()=>{close();subDraw(g.ai,g.sub)}},'Edit corners / name'),h('button',{class:'btn sm',onclick:()=>{close();subJoin(g.sub)}},'🧲 Join to neighbours'),canEdit()||!CLOUD.st?h('button',{class:'btn sm dng',onclick:()=>{if(!confirm('Delete sub-area '+g.sub.name+'?'))return;M.del[g.sub.id]=1;saveMeta();close();toast('Deleted')}},'Delete'):null):null,
-      g.type==='sub'?h('div',{class:'card'},h('h3',{},'Layers in this sub-area'),subLadder(g.sub,Z).el):null,h('div',{class:'card'},h('h3',{},'Surveys here'),SV.length?h('div',{},...SV.slice(0,30).map(survItem)):h('div',{class:'mut'},'No survey yet.'),SV.length>30?h('div',{class:'mut'},'+ '+(SV.length-30)+' more in the Excel file'):null)))}
+      g.type==='sub'?h('div',{class:'card'},h('div',{class:'ct'},h('h3',{},'Layers in this sub-area'),MSA?h('button',{class:'btn sm pri',onclick:()=>{close();passSheet(g.sub)}},'Passport'):null),subLadder(g.sub,Z).el):null,h('div',{class:'card'},h('h3',{},'Surveys here'),SV.length?h('div',{},...SV.slice(0,30).map(survItem)):h('div',{class:'mut'},'No survey yet.'),SV.length>30?h('div',{class:'mut'},'+ '+(SV.length-30)+' more in the Excel file'):null)))}
 function areaSummary(ai){qtySheet('area',ai)}
 async function qtyPdf(g,X,maps){await loadJs(JSPDF_URL,()=>!!(window.jspdf&&window.jspdf.jsPDF));await loadJs(AUTOT_URL,()=>!!(window.jspdf&&window.jspdf.jsPDF&&window.jspdf.jsPDF.API.autoTable));
   maps=await Promise.all(maps.map(u=>u?toJpg(u,'#0b0e10',0.8):u));const LOGOJ=await toJpg(document.querySelector('header .lg').src,'#0e1113',0.9);
@@ -2486,7 +3843,7 @@ function despike(R){let C=R.slice();for(let pass=0;pass<6;pass++){let ch=false;c
 
 
 /* ============================== VERSION AND UPDATE ============================== */
-const APPV='13.4',APPD='22 Nov 2026';
+const APPV='13.6',APPD='22 Nov 2026';
 const cmpV=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d}return 0};
 async function doUpdate(){toast('Updating…');try{for(const k of await caches.keys())if(k.startsWith('as2-'))await caches.delete(k)}catch(e){}try{const r=await navigator.serviceWorker.getRegistration('./alomaier');if(r)await r.update()}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function checkUpdate(manual){if(location.protocol==='file:'&&!manual)return;if(!navigator.onLine){if(manual)toast('No internet – cannot check now');return}
@@ -5490,14 +6847,14 @@ function meCard(){if(!ME)return;info(ME.e,ME.n);const box=$('#mapInfo');const D=
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&MEW!=null)meStop()});
 
 /* ============================== HOME 3D HERO – the whole site, live, on the first screen ============================== */
-const HERO={box:null,cv:null,r:null,sc:null,cam:null,grp:null,sig:'',o:{az:0.75,el:0.62,d:1000,ty:0,tx:0,tz:0},auto:true,raf:0,vis:true,mode:lsGet('as2_hmode','st'),lastT:0,idle:0,busy:false};
-const HMODES=[['st','Status'],['gap','Gap to design'],['flow','Water flow']];
+const HERO={box:null,cv:null,r:null,sc:null,cam:null,grp:null,sig:'',o:{az:0.75,el:0.62,d:1000,ty:0,tx:0,tz:0},auto:true,raf:0,vis:true,mode:MSA?lsGet('msa_hmode','lay'):lsGet('as2_hmode','st'),lastT:0,idle:0,busy:false};
+const HMODES=[...(MSA?[['lay','Layer']]:[]),['st','Status'],['gap','Gap to design'],['flow','Water flow']];
 const RMOT=(()=>{try{return matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){return false}})();
 function heroEl(){if(HERO.box)return HERO.box;
   const cv=h('canvas',{class:'h3c'});
   HERO.v=h('b',{class:'h3v'},'–');HERO.u=h('small',{},'');HERO.bar=h('i',{});HERO.p=h('div',{class:'h3p'});
   const ov=h('div',{class:'h3o'},h('div',{class:'h3k'},h('i',{class:'h3dot'}),'KHUZAM 4 · ENABLING EARTHWORKS · SITE LIVE'),h('div',{class:'h3n'},HERO.v,HERO.u),h('div',{class:'h3bar'},HERO.bar),HERO.p);
-  const seg=h('div',{class:'h3seg'},...HMODES.map(([k,t])=>h('button',{'data-k':k,class:k===HERO.mode?'on':'',onclick:e=>{e.stopPropagation();HERO.mode=k;lsSet('as2_hmode',k);seg.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));heroBuild()}},t)));
+  const seg=h('div',{class:'h3seg'},...HMODES.map(([k,t])=>h('button',{'data-k':k,class:k===HERO.mode?'on':'',onclick:e=>{e.stopPropagation();HERO.mode=k;lsSet(MSA?'msa_hmode':'as2_hmode',k);seg.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));heroBuild()}},t)));
   const open=h('button',{class:'h3x',title:'Open the full 3D view',onclick:e=>{e.stopPropagation();show('map');setTimeout(()=>v3Open(-1),50)}},'⛶ Full 3D');
   HERO.lg=h('div',{class:'h3l'});HERO.msg=h('div',{class:'h3msg'},'Building the site in 3D…');
   HERO.box=h('div',{class:'h3d'},cv,ov,seg,open,HERO.lg,HERO.msg);HERO.cv=cv;heroEvents();
@@ -5526,12 +6883,13 @@ function heroInit(){const r=new THREE.WebGLRenderer({canvas:HERO.cv,antialias:tr
   const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(38,1,1,80000);sc.add(new THREE.HemisphereLight(0xfff4e0,0x2a2218,0.82));const dl=new THREE.DirectionalLight(0xffffff,0.7);dl.position.set(-1,2.2,1.1);sc.add(dl);
   Object.assign(HERO,{r,sc,cam});heroSize()}
 async function heroBuild(){if(!ready||!HERO.box)return;const D=activeDesign(),SV=surveys(),light=document.documentElement.dataset.theme==='light';
-  const sig=[D.id,SV.length,SV[0]&&SV[0].id,SV[0]&&SV[0].u,M.surveys.length,HERO.mode,light,B.n].join('|');if(sig===HERO.sig&&HERO.grp)return;if(HERO.busy)return;HERO.busy=true;
+  const sig=[D.id,SV.length,SV[0]&&SV[0].id,SV[0]&&SV[0].u,M.surveys.length,HERO.mode,light,B.n,typeof MSAHERE!=='undefined'&&MSAHERE?MSAHERE.t:0].join('|');if(sig===HERO.sig&&HERO.grp)return;if(HERO.busy)return;HERO.busy=true;
   try{await loadJs(THREE_URL,()=>typeof THREE!=='undefined')}catch(e){HERO.msg.textContent='The 3D picture needs internet the first time.';HERO.busy=false;return}
   HERO.sig=sig;HERO.msg.style.display='block';await new Promise(r=>setTimeout(r,30));
   try{if(!HERO.r)heroInit();heroMesh(light);HERO.msg.style.display='none'}catch(e){console.error(e);HERO.msg.textContent='3D could not be built: '+e.message}
   HERO.busy=false;heroSize();heroDraw();heroLoop()}
 const hxc=s=>[parseInt(s.slice(1,3),16)/255,parseInt(s.slice(3,5),16)/255,parseInt(s.slice(5,7),16)/255];
+const LAYH3=['#1e4a80','#2563a8','#2f7bd0','#4c9aff','#7db8ff','#a9d0ff','#cfe5ff'],LAYC3=LAYH3.map(hxc);
 const mix3=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
 const RAMP=['#1d6f72','#4fae8a','#d8cf86','#d99a4e','#9a5a33'].map(hxc);
 const rampAt=t=>{t=Math.max(0,Math.min(1,t));const f=t*(RAMP.length-1),k=Math.min(RAMP.length-2,Math.floor(f));return mix3(RAMP[k],RAMP[k+1],f-k)};
@@ -5547,6 +6905,7 @@ function heroMesh(light){const mode=HERO.mode,D=DZ[activeDesign().id],S=NOW3||CU
   let nOn=0,nAll=0;
   const colOf=i=>{const z=S[i],d=D[i];
     if(mode==='flow'){return rampAt((d-zmin)/rel)}
+    if(mode==='lay'){if(PREM&&PREM[i]&&z===z&&G[i]===G[i]&&z>G[i]+0.1)return brown(z-G[i]);if(z===z&&d===d&&Math.abs(z-d)<=0.05)return [.25,.71,.55];const L=LL[i];if(!L)return GC[1];return LAYC3[Math.min(LAYC3.length-1,L-1)]}
     if(PREM&&PREM[i]&&z===z&&G[i]===G[i]&&z>G[i]+0.1)return brown(z-G[i]);
     if(mode==='gap'){const g=z-d;if(!(g===g))return GC[1];nAll++;if(Math.abs(g)<=0.05){nOn++;return [.24,.81,.50]}const t=Math.min(1,(Math.abs(g)-0.05)/1.5);return g<0?mix3([.62,.78,1],[.10,.28,.78],t):mix3([.85,.70,1],[.42,.16,.72],t)}
     const k=gradeOf(i,D);return k?GC[k]:GC[1]};
@@ -5568,6 +6927,7 @@ function heroMesh(light){const mode=HERO.mode,D=DZ[activeDesign().id],S=NOW3||CU
     for(const a of K.areas){if(a.w)continue;const R=a.c;for(let j=0;j<R.length;j++){const p=R[j],q=R[(j+1)%R.length],L=Math.hypot(q[0]-p[0],q[1]-p[1]),st=Math.max(1,Math.ceil(L/r));
       for(let s=0;s<st;s++){const ea=p[0]+(q[0]-p[0])*s/st,na=p[1]+(q[1]-p[1])*s/st,eb=p[0]+(q[0]-p[0])*(s+1)/st,nb=p[1]+(q[1]-p[1])*(s+1)/st,h1=hAt(ea,na),h2=hAt(eb,nb);if(h1==null||h2==null)continue;lp.push(ea-ec,h1,-(na-nc),eb-ec,h2,-(nb-nc))}}}
     const lg=new THREE.BufferGeometry();lg.setAttribute('position',new THREE.Float32BufferAttribute(lp,3));grp.add(new THREE.LineSegments(lg,new THREE.LineBasicMaterial({color:light?0x14181c:0xffffff,transparent:true,opacity:light?0.35:0.4})))}
+  if(typeof MSAHERE!=='undefined'&&MSAHERE){const x=Math.round((MSAHERE.e-e0)/r),y=Math.round((n1-MSAHERE.n)/r);if(x>=0&&y>=0&&x<nx&&y<ny&&Ix[y*nx+x]>=0){const k=y*nx+x,sz=Math.max(4,r*0.9),m=new THREE.Mesh(new THREE.SphereGeometry(sz,16,12),new THREE.MeshBasicMaterial({color:0xffb020,depthTest:false}));m.position.set(pos[k*3],pos[k*3+1]+sz*1.6,pos[k*3+2]);m.renderOrder=8;grp.add(m)}}
   // water flow: steepest way down on the design surface, and the low spots where water stays
   let fi=null;if(mode==='flow'){const at=(x,y)=>x>=0&&y>=0&&x<nx&&y<ny&&Ix[y*nx+x]>=0?y*nx+x:-1,D8=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]],step=Math.max(2,Math.round(Math.max(nx,ny)/34));
     let ns=0,sl=0,nf=0,nn=0;const sinks=[],ap=[],ac=[];
@@ -5586,6 +6946,7 @@ function heroMesh(light){const mode=HERO.mode,D=DZ[activeDesign().id],S=NOW3||CU
   // legend
   const sw=(c,t)=>h('span',{},h('i',{style:'background:'+c}),t);let L=[];
   if(mode==='st')L=[sw(GR[5][1],'final'),sw(GR[4][1],'touch'),sw(GR[3][1],'near grade'),sw('#4f7fae','working'),sw(light?'#cbbfa9':'#6d6457','not started'),sw(GR[6][1],'over design'),sw('#b07a3c','stockpile')];
+  else if(mode==='lay')L=[sw('#40b58c','final ±5 cm'),...LAYH3.slice(0,6).map((c,j)=>sw(c,'L'+(j+1)+(j===5?'+':''))),sw(light?'#cbbfa9':'#6d6457','not started'),sw('#b07a3c','stockpile'),...(typeof MSAHERE!=='undefined'&&MSAHERE?[sw('#ffb020','you (GPS)')]:[])];
   else if(mode==='gap')L=[sw('#3ecf8e','on design ±5 cm'+(nAll?' ('+(nOn/nAll*100).toFixed(1)+'%)':'')),sw('#2f6fe0','below · fill to go'),sw('#8a4fe0','above · cut to go'),sw('#b07a3c','stockpile')];
   else L=[h('span',{},h('i',{style:'background:linear-gradient(90deg,#1d6f72,#4fae8a,#d8cf86,#d99a4e,#9a5a33);width:44px'}),'design low → high'),sw('#1e90ff','arrows = water flow · dots = low spots')];
   HERO.lg.replaceChildren(...L.concat(fi?[h('span',{class:'h3f'},'avg slope '+fi.avg.toFixed(2)+'% · '+fi.sinks+' low spot'+(fi.sinks===1?'':'s')+' · '+fi.flat.toFixed(0)+'% flat')]:[]))}
@@ -6305,9 +7666,9 @@ function expMenu(){const p=$('#expPop');if(p){p.remove();return}const box=h('div
 
 /* ---------- more items in the side menu (big screens) ---------- */
 const NAVX=[['⇄','Import center',()=>show('imp')],['📁','Project & area',()=>show('proj')],['🗃','Master data',()=>show('mdata')],['📐','Grading analysis',()=>show('grade')],['📦','Volumes & reports',()=>show('vol')],['◈','Surfaces (NGL / IFC)',()=>show('surf')],['🎯','BM & control points',()=>show('bm')],['🧱','Fill layers',()=>show('fill')],['📊','Layer Gantt',()=>show('gantt')],['📋','Survey register',()=>{svView='list';show('surv')}],['🗂','WIR register',()=>{svView='wir';show('surv')}],['🧱','Layer control',()=>{show('map');ASEL.tab='area';aselSave();setTimeout(atlasSide,80)}],['📅','Area progress',()=>ganttSheet()],['📏','RL audit',()=>rlAuditSheet()],['📰','Daily report',()=>dsSheet()],['⛰','Stockpile / waste',()=>show('pile')],['⬇','Reports & exports',()=>show('rep')],['⚙','Settings',()=>show('set')]];
-function moreMenu(){const ov=sheetOpen('All pages'),L=[['🏠','Dashboard',()=>show('today')],['🗺','Map',()=>show('map')],['✎','Surveys',()=>show('surv')],['◬','Design',()=>show('design')],['▥','Quantities',()=>show('qty')],['📄','Reports',()=>show('rep')],['🚜','Equipment',()=>show('eq')]].concat(NAVX,[['🗂','Data & cloud sync',()=>show('data')]]);
-  if(ATLAS){if(canEdit())L.push(['👥','Team access'+(ACCN?' ('+ACCN+' waiting)':''),()=>accSheet()]);L.push([dvOn()?'📱':'🖥',dvOn()?'Phone layout':'Desktop layout (full Atlas screen)',dvToggle],['↩','Classic app (old look)',goClassic])}else L.push(['⭐','Survey Atlas (new look)',goAtlas]);ov.body.replaceChildren(h('div',{class:'mmg'},...L.map(([i,t,f])=>h('button',{class:'mmb',onclick:()=>{ov.close();f()}},h('span',{},i),t))))}
-function adPages(){const L=[['🗺','Map',()=>show('map')],['✎','Surveys',()=>show('surv')],['◬','Design',()=>show('design')],['▥','Quantities',()=>show('qty')],['📄','Reports',()=>show('rep')],['🚜','Equipment',()=>show('eq')]].concat(NAVX,[['☁','Data & sync',()=>show('data')]]);
+function moreMenu(){const ov=sheetOpen('All pages'),L=[['🏠','Dashboard',()=>show('today')],['🗺','Map',()=>show('map')],['✎','Surveys',()=>show('surv')],['◬','Design',()=>show('design')],['▥','Quantities',()=>show('qty')],['📄','Reports',()=>show('rep')],...(MSA?[]:[['🚜','Equipment',()=>show('eq')]])].concat(NAVX,[['🗂','Data & cloud sync',()=>show('data')]]);
+  if(ATLAS){if(canEdit())L.push(['👥','Team access'+(ACCN?' ('+ACCN+' waiting)':''),()=>accSheet()]);L.push([dvOn()?'📱':'🖥',dvOn()?'Phone layout':'Desktop layout (full Atlas screen)',dvToggle]);if(!MSA)L.push(['↩','Classic app (old look)',goClassic])}else L.push(['⭐','Survey Atlas (new look)',goAtlas]);ov.body.replaceChildren(h('div',{class:'mmg'},...L.map(([i,t,f])=>h('button',{class:'mmb',onclick:()=>{ov.close();f()}},h('span',{},i),t))))}
+function adPages(){const L=[['🗺','Map',()=>show('map')],['✎','Surveys',()=>show('surv')],['◬','Design',()=>show('design')],['▥','Quantities',()=>show('qty')],['📄','Reports',()=>show('rep')],...(MSA?[]:[['🚜','Equipment',()=>show('eq')]])].concat(NAVX,[['☁','Data & sync',()=>show('data')]]);
   const C=['#2a6be0','#1f9d55','#d9a934','#c0392b','#7c3aed','#0e9aa7','#e67e22','#2c3e9e','#16a085','#b03a8a'];let open=lsGet('as2_pgo','1')!=='0';
   const grid=h('div',{class:'apg'},...L.map(([i,tx,f],k)=>h('button',{class:'apgb',onclick:f},h('span',{class:'apgi',style:'background:'+C[k%C.length]},i),h('span',{class:'apgt'},tx))));
   const tg=h('button',{class:'apgtg',onclick:()=>{open=!open;lsSet('as2_pgo',open?'1':'0');grid.style.display=open?'':'none';tg.textContent=open?'▲ Hide':'▼ Show'}},open?'▲ Hide':'▼ Show');grid.style.display=open?'':'none';
@@ -7156,7 +8517,7 @@ const XI={grid:'<rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M3 9
 const xI=(k,sz,col,sw)=>`<svg width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="none" stroke="${col||'currentColor'}" stroke-width="${sw||1.6}" stroke-linecap="round" stroke-linejoin="round">${XI[k]||AX[k]||aIco[k]||''}</svg>`;
 let SDMORE=lsGet('as2_sdmore',false);
 function areaGo(){const ai=adArea();SEL={t:'area',id:ai};show('map');setTimeout(()=>{try{fitTo(K.areas[ai].c.map(q=>({e:q[0],n:q[1]})));draw()}catch(e){}},150)}
-function sideItems(){return [['home','Dashboard','today'],['folder','Projects & Areas','proj'],['bound','Area Boundary',areaGo],['grid','Master Points','mdata'],['exc','Earthwork (Cut/Fill)','grade'],['lay','Layer Management (1 – '+(SDLN||30)+')','fill'],['cal2','Daily RL Entry',()=>rlEntrySheet()],['wir','Surveys & WIR','surv'],
+function sideItems(){return [...(MSA?[['cal2','Today',()=>msaView('today')],['home','Dashboard',()=>msaView('dash')]]:[['home','Dashboard','today']]),['folder','Projects & Areas','proj'],['bound','Area Boundary',areaGo],['grid','Master Points','mdata'],['exc','Earthwork (Cut/Fill)','grade'],['lay','Layer Management (1 – '+(SDLN||30)+')','fill'],['cal2','Daily RL Entry',()=>rlEntrySheet()],['wir','Surveys & WIR','surv'],
   ['qty','Quantities & Balance','qty'],['map2','Grading Map (2D/3D)','map'],['sect','Cross Section (Point)',()=>sectStart()],['pile','Stockpile & Waste','pile'],...(MSA?[]:[['eq','Equipment','eq']]),['rep','Reports & Export','rep'],['ie','Import / Export (Excel / CSV)','imp'],['tpl','Templates',()=>tplSheet()],['gear','Settings','set'],['help','Help',()=>helpSheet()]]}
 function sideBuild(){const n=$('#nav');if(!n||!ATLAS)return;let S=n.querySelector('.sda');if(S)S.remove();
   const more=h('div',{class:'sdtl',style:SDMORE?'':'display:none'},...[['🎯','Stake-out (GPS)',()=>stakeStart()],['📏','RL audit',()=>rlAuditSheet()],['🧪','Compaction tests',()=>ctSheet()],['📅','Area progress',()=>ganttSheet()],['🏁','Finish forecast',()=>fcSheet()],['⚖️','Mass balance',()=>massSheet()],['📊','Layer Gantt',()=>show('gantt')],['📦','Volumes & reports',()=>show('vol')],['◈','Surfaces (NGL / IFC)',()=>show('surf')],['🎯','BM & control points',()=>show('bm')],['📰','Daily report',()=>dsSheet()],['🛰','Satellite imagery',()=>{show('map');setTimeout(()=>{const b=$('#zSat');if(b)b.click()},400)}],['📤','CAD export',()=>cadSheet()],['☁','Backup & sync',()=>shareBackup()],['🔐','Data & cloud',()=>show('data')],...(canEdit()?[['👥','Team access'+(ACCN?' ('+ACCN+')':''),()=>accSheet()]]:[]),['↩','Classic app',goClassic]].map(([i,t,f])=>h('button',{class:'sdts',onclick:f},h('i',{},i),t)));
@@ -7169,7 +8530,7 @@ function hdrAtlas(){const H=document.querySelector('body>header');if(!H||H.query
   const sel=h('select',{class:'ahsel2',onchange:e=>{const v=e.target.value,[t,k]=v.split(':');if(t==='a'){ADA=+k;ASUB='';repScope='a:'+k}else{const s=subs().find(x=>x.id===k);if(s){ADA=subOf(s);ASUB=k;repScope='s:'+k}}lsSet('as2_asub',ASUB);lsSet('as2_rs',repScope);ahUpd();render()}});
   const fillSel=()=>{const ai=adArea();sel.replaceChildren(...K.areas.map((a,k)=>[a,k]).filter(([a])=>!a.w).sort((x,y)=>x[0].name.localeCompare(y[0].name,undefined,{numeric:true})).flatMap(([a,k])=>[h('option',{value:'a:'+k,selected:k===ai&&!ASUB},a.name+(a.zone?' ('+a.zone+')':'')),...subs().filter(s=>subOf(s)===k).map(s=>h('option',{value:'s:'+s.id,selected:ASUB===s.id},'   '+a.name+' · Sub-area '+s.name))]))};
   const areaT=h('span',{class:'ahsv'}),net=h('span',{class:'ahnet'}),bellN=h('em',{class:'ahbn'});
-  const mid=h('div',{class:'hxa ahm'},h('b',{class:'aht2'},'Earthwork & Survey Engineering System'),h('div',{class:'ahnav'},...nav.map(([t,p],j)=>[j?h('i',{},'|'):null,h('button',{onclick:()=>show(p)},t)])),
+  const mid=h('div',{class:'hxa ahm'},h('b',{class:'aht2'},'Earthwork & Survey Engineering System'),h('div',{class:'ahnav'},...(MSA?MSANAV():nav).map(([t,p],j)=>[j?h('i',{},'|'):null,h('button',{onclick:()=>typeof p==='function'?p():show(p)},t)])),
     h('div',{class:'ahsr'},h('div',{class:'ahbox'},h('span',{},'Project:'),h('label',{},h('span',{class:'ahsv'},'Khuzam 4 – Enabling Earthworks'),h('em',{},'⌄'))),h('div',{class:'ahbox'},h('span',{},'Area:'),h('label',{},areaT,sel,h('em',{},'⌄')))));
   const right=h('div',{class:'hxa ahr'},h('img',{class:'ahart2',src:'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAYEBAUEBAYFBQUGBgYHCQ4JCQgICRINDQoOFRIWFhUSFBQXGiEcFxgfGRQUHScdHyIjJSUlFhwpLCgkKyEkJST/2wBDAQYGBgkICREJCREkGBQYJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCT/wAARCABmAfQDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwD5/pKBzRXt2PIbCgUYNKBTsK4oqWC3kuZY4YYnlllYIiIpZnYnAAA6knjFRqM9q9V+B+mQ295f+J50DyafstrPI+7NICWf6qgwPd6aT2QJ6nW+BP2ZbUWqX/ja/milYA/2bYsAyE9Fkk5+b/ZXp616FF+zt8Mrm3Ef9kTRzY5ddQlYg/XOD+VZP/CS3E2E3t19eSa1rHW7u1mMchZHQ7WUnofSoqYefWRvTrR6I8i+LH7O194Jtn1vQJJdT0iMbriIjdPaD+8cffT1PUd+Oa8g8oEZGPr61956N4lW4tytzGWQDDPjIA9/avkv4u+EIPCPj7U7CzjCWMxW7tVUfKscgztHsDkfhXPCck+SRrOKa5onn3l0uyrf2dv7poELDqDW1zHlKnl0eXVhmhBwZogfQuP8aWNRKcId59E+b+VWk+xLSK3l0bDmrhiwSO46gjBH4Uww1RNiuFpcVN5dHlHtVAQ4pVHNS+XShKYWGBafs5zTwtOApDsMCYHFO2U8CngUDsQ7KPLPpVlVOPWpkRT1FJsrluUlQ56VahHIFWvseFDBo3B/unkfhQLSQchG/Ks3NM0VNoFSMjBPNP8As4P3eaVbZ/Q1YW1lx8qsfoKzk7a3NYpvoVPLx3o8setWfs7k8g0v2ZvQ1SkhODKhj+lIBg9KufZz6U9LIu2OAfeq5kSqb6FHGT0p+3jGK049IlcZVCfpQ+mukZfjA4pxqReiZbozSu0ZRiHemNH6VdeBl6g03yvWuuETlmymIqDFVzyDT/szYz1FbcpiZpi5poTHUVpm2PpUbWx9KTVhpFNV9qmRCe1SiA5qdFYDFS2XGBCsS98g1IkQJxip9jMRmp4oMdqqGu4Sj2JINJeW3aeNkZVIDDOCCenBqN7Ly1PmEK2cbO/1q0kJx92pTEWQLt59a0i+Xdg483QyXgFM+z+grVazYdRil+wsvVTWVSumXTwzRkG3AHTmmG3PpW2bP0FCaXPcRzyQxNItvt81gQFjLEBQzEgAknoTmsXUjGPNN2Xd6Gvsm3yxV2YTREDGKltNEudRimuY7eVrS3/18ygbU/2QTwXORhRkn0rdbTrDT5MTMmrXKcNDDIVtI29GlHzS47hNq/7Rq7ojXOs+JLRr+ZHS2VmiiULFDbgDhY4xhUGfTk98ms8TWqU8LUxFNaRi3d+S6d/Xb1ChRhUrwpTeraVvV9e35+hzuoeCNRtZI/LRnWUHy43wrk4zsGOC2OwwT2BrG+zkDpXud7pMeq2c1lMGAlXGQcFW6qwPYg4INeS3kSzbZ2dfOlySCQDIw4dgP94MCPUZ714/C2ezxrdDE/F0ffy9dPwPU4jyWGEftcP8PVdvP01MUwZ7VVkhKjJ71rGMjPOKqyQFuR0HevtHTPknIx5UxVV15rXuLcL9apSw47VhOmCmUGSmlasslRMtc0oGqkQ7aKkxRWfKXcYBSgH0qZYge4qRYM964jdohVc1KsOe1Srak9MVPHZOfusp/GnoLUrmA7TjGccZ9a9HsPiV4S8FeHjbaf4U1a+h89ZJpLrUhGzTMgGcKvC4TAFcL9kkTqpp8k97aabexWSxMZ0AdJYw4YKd3Q9+tRiKVSVPmovVa+oUa8IVOWqtHodlB8frK4cfYvh9ASD96TVJjg/gRU//AA0ZqOjXQFp4L0Nri7lMjRPdXE7F2I5wW4JPYV4SdRuQMRusS+kYC1veDrOWO9i1mfzRAjMvmINzoSpXzAO+0kH8K8mvi3Ck222/NnsYXBurWUYpJeS/E9l0f9pTXb7xDCp8CaIbq2WRG2POrwp/GDliO3QjrXY+PrDw58QFsdV1fVofDmoQ2aQgRXUVzCEzuw8fDgjcehzXH/Drw/ay+MVNt5M7mK2imliOVnlG0uwJ65PWuV8c6fp+leM9XtNMvV1C1S5YrcbMZY8svvtORnviuLLalXG13yzcVBLone/rsduaUoYKkouCk5N63aslttuZF1EtvdTRQ3CXMaOVSaMFVlAPDAHkA+9bPgjSoNc8VafY3aGS2LNJKn99UUtt+hOB9Kxlwxya7rwDa6DD4d8Vapryzrb2sES+bbSFJlBJJVGHQscA+1epn1f6rgalSLd7WVt7y91W21TdzxMDF1a0Yy23fotTVj+IvjOw0ywk0zwvaTRXCO6ta6MzJEocqq5UcnAzSR/Ef4n3txbqdHuLK3klEck/9kMoiB/i5HTNP8BfGmw1WWy8I3mkJp2k3QNhbG2uX8y3zwgY55PuO9W/jDqkngPwToWk6FfXdulxeSpcS+exlmCrzvbPOSa+CoSpRxMcDisPapNuzburau+7V1bY+iqyunXpSXKuyX+XUufF3T11jwBpOv3CRPqEE6RSTogUsjggg47bhkema8U8rsRXvngCzs/EfwNtbLVT5onjuJY8vh96EspX1IxXgqPvRWPUjn619Fwfim6NbBzlzSpTav5Nu34pnk5pFOqqsVZSRH5GacLcd6lBqRXPoPyr6+zPPikRC2THUGpRa25XneD7DOaeOe1TLEG6HH1pWKVin9nhzzG2PZuaYLYNkKjE+1aYhPQr+NWLe2TPzEqaT0LjG7MX7Iw7H8RSi2cdq662sYJk/fXLIRwoK7hirkXhaG5XjULBM8K7ORz6Edq5p4tQ+I64YFz+E4hbd/SpktW4rrLvw1FbjbHfW1xLnDLG3C/ietU/7Ik8zy12s5OBg8H8aUcXGauhywM4OzRlR2jcHFWt9w20eY2F6AVeW1aHIZWDIcHA6H3rStY0liCSQRbichxwx9qznVvra5rToNaXsYyvIdwaNG3dyOlPhgmGXRtvOOGwa6ddDtBB9qkn2IOGUAEg+lKbe0hHm2s5WVDlCQCW+vpWPt09Ejo+qOOsn+JzTWc7PnYX9c96eY5CQr20ZA6LiujisNRnL3CoZVJyzjBH/wBatGPSru42z3It441H35GCjH4Up14x3sOnh5S2v9xxnCscWkIGOhqD7PuJwCv1rt7iHRpDG5l5A+dUHX86zbpNLkYCG2uIVzyxcMT+FXSqtvSDJrUFFazRz6JJEPlfOeoBproznnNbssNkjEIkzJjgkgEn3Hakkj01ERoWneQ/ejYDA/GuuNS32TllSv8AaRif2fNKmfKkK/3ghI/Oq8tkI2xnJ9BXZWeo2cXyC0OMHhmJB+oqhd6lKLZYIo4oEXPEagE/U06deq5W5bDqYako35r/AC/4Y5uOyd2wkbsfYVoQadagYnnkjPcBAcVGzSM2SzfnTSHb1rvc+7OFQ7IsSxaekZVIpC398v8A0qm8COcAKBUiwyN1FTx2LPnLIMepxWTrwj1NI0Jz6FI6eQeAPrkU5dMmb7sTN/ujP8q0V0/IxuXn3q3Bay25/dyOv+6cVjPEX2ZtDDJboxlsZEPzRsPwq1FbZ4xWxFDL0JJ+pqxFatu5UVm8U0bxwiexmR2eQBipk0/J6V0NppqzDoq/7xwKmXTORtX8qwljm9DqjgLK5zi6YScYJqdNIuLtxBb28s0n92NCx/8ArfjW+2nsbyG2WOSUDcZ4oQS/A4UkdF9eaybLwlFfC4dtTdLedyJLa0mIRhkEJIQctjpivHxueQoPkWsjqoZbUqt8sdDDuJ7DTpnhWNtbvo22va2cwS3tz6T3P3Qf9hCT71FNYXGvRxx6tKLmCE74dO02JltID/exwHP+27HPpXXWeg2A8y202y3vZTG35jDGNgucon3VXOAT15JrlfFGtaDpEFzaeINXIaaLYttauJ7p2O3qinZHghlHJ4bpmvNWa1KmJ9nNXmtddbekVpt318y54KFOnz82j7afe3r9xv2vhC5niSSWGC0jwNqyvvbHGPlXAA/E1xHxJ1G10e7ttHt7kXF4GBntPJCxouBt3Y53ZA+X0OaJ/HPjbxBEkGi2ieHNLVBFFcXR3XGwDA255BAHYD61T03wfZWRkuXuJL7VZHWUXtyT8sgYNkD0JGCTzg134PC5zi5/WMdP3VdqN9Pu2/P1OKvisDRp+yw0Fd2u7frud98IL+81Dw8y3TPILefZCz8kR4U4z7EmvHLu9nl8R67ZwiPda3k11DITlowkjZVecEMGJP0r2C7sPLtJLG0iuLbznO3T45P3ZLHJy45MQ5469q8tvNH/ALI+K13ZySGQyxGePChRLujyy4HQEb1A+lceSVqcsVUlDeWqXa3/AAWd2b0qkMPTU9o6N+prS2xGCCrAjIK9KamnzTfKqMfwq7pSK1lHHuDGEmIsT1x0P4jBqa8mCD/Whjj+HpX6VHMqdS0o9T4ieWzgmpPYx7nTUhBDNuf+6vOPqayZ7YZzg1q3M5duCeKz5yW71v7aMjzZ0ZxZnSw4Bqq8WKvSKRVSUnNYzkiocyK5QZ7UUp60VhdGwqxtUqxtVww7WKlSGUkEEcgjtSrFXHyXNfaEKBh61ZiLCnpBu6mtbStAudTWSSIJFbQ7RNcy8RxZ6A+rHso5NDUYrmm7IFOUnyx3M5GIGc4HerUuj+Jntra60HQr2/kkbesi25eNQD78Ek/pXuXgz4PaTokMd9rcS6hfkBxDMuIoPQbe7eueldssMEzgZKpHgKinao/AcCvzXOvEmjh5yw+XQ57aOT0XyW79XbyXU7IYCTtOr93+Z8ZXPhvxVpMjS33hWaFWYsfM00leue2cCu38H6jo2raVd2McAstStbeSUWg+7KAuT5eecjqVPPpX1pp6QIgAYt/wI/yrzT4hWXhDxPfqsWh2895aSYGpQSGCRZARlUZB82O5PHauDKc6ecp0p0bPvF7eqf8An6H0mExtXDNTvddjzL4E60o8V21qSsfmbiJX+VYvkPzZPpx+VcTLCzzyMzbiXbLDvyea9b8V/CnUNO05dVS/RLRx88OqTpBKh9A3Cvn061w1xostjL5NzbyQyAZ2uMceo7Ee4r9ByuGHw8ZunUUnJ/dY8jH1q2MqpzhyqKsvO5zf2du2a6zw1FpcvgzxDYa5ePZWV/cW9qJkXcVkIynH1FUhYpT9Z1628I+G4Yb7RbPVY9Uu1uIop52jaMxDCyfLzgkkfhXHxG3WwipQ+JyjazSej5tL6XSTeptl1NUqvPLZJ3+ehgWHhbT/AIf+LRN4h1f7RNpsqzx2ltAwM7D5kLMeFXOCeprofjNfSX3gbwdezNue4nuZnPu4Df1rI1j446hfqs1x4e0WQyKSA+5yoHGDkVvaGl/428ZweE/E+g6RcW1lD9oYW8rbbdGVSNpU4ycgEV8fVp4ynUp5hjY609XrHbla0WnV33/Q9xfV5wlQov4vJ/iz0T4VaRaal8LfC95MZhNYQ3MsQRsKSQwO4dxXiKW5CjHTn+de+aLq2ieD/DeneH2kNtLdzXVlYW4BbcQTwT2HPU14m8DRExuu10JVh6EHmu7gepKdXF1JXSlK8b9uae3zf3nnZtSa5IPpdfkURCfapEhJx0qbyqURGv0NM8blsItnMeRGxHqBxViOwum5S2mYeqoSKYqOBgM2PTJqeKeeJcJNKgPZXIFV7w0o9Sc6PqMIZjY3AC8kgcCqz3MxYbsDHtU5uLiRAjTy7fTecGoxbh8kyBcevenG6+MqSTdoXGrcy5zuNS/aJJOD0qW302WZcx7X9twBq5HpM4baYWz6Dn+VROtBGkKFR9GRQXbBk82COdVPKuOo9MiteGe3uZ8f2ekUWOI4XII98nrVddKlTG5CpPQEYJq1b6RKwOK4asqT1O+jTq7foaoiuLUy3EGnzz2xXLeaoDD3yKzRdtcTFv7OttmD8jA8+/1rSg0bUnT7tyUx3Y4xV+18OymaFrorbxMeJJSMVwKpShdyauehOnVnZJO3n/wxzgtt4fZatECcja5YUQwujgshIByR0zXaXk1lZhoJIbO444e1fb+dVZItEuYkeOee3kI+dGXcKpY3TWLs/n/wTJ4K70kr/cZdjqRs5Xe1tkhLjbjcWA/A1ZvVW9YSLApYrh8t1b1ArUTS9FESPHLcux+8u3/PFSPHaKoENtMCP7zA5rnVZOXNGLudXsJKPLKSt/Xkcx/ZUzNwpOTVqLSLiFsi3WRgOQw3D8q6WS984KF0qJVXg4z8wrX0vTrCdkkWwnSTOQCNy5oqY6qldx0/rzCGBpdGcJLpFzcEYsyuB1VD831psXhLUbiTbHbOx9AK9YXQAC3725VWOSgYAA+3pTZNBjUYXzFHqZ8Vj/adRK0dBvBUm7y1PLn8IahbgsYgNvUZ5FSnwobiNT5tqD3/AHmSPwr0NvDtv5jfvzhuqeZ1/wAar3Hhm0f92ts0f/TRGyfypTx9S2stfT/gmscJRvpHT1PPJfCttDJ5Ul8ocdQqHA+pqq/h63hdgf3qj+JZPlrvpfCphDELMyj0HaqGy3tSuy2mV1BG51yGHuKy+vzlpFtnRHA0Ur2Rxx0qDdjYqL2xJnNPTSI85UAiuhupCf8Aj3tIPUjysVUFxcJLvlgXb3VV2itliatv+CQ8LRv/AMAqRaV6xgfWpv7OVe1OEKzlswbM8hmkPFNS2liOHbI/2WzVRrze7FLDwWyHrZKD0NWIbUE9KWCLew4b8TWnbWzFgoQk/SrvJ9RKMV0J7bSJFhDhoirdg3NTw2ckdwtuiuksi7jIo5iUnAx/tN29Bk1MluLeNppfkjQbmP07D1NOE9xZ2VxfMuboKZFUn/lq3yxr9FyPyNeHmmIrUlGhGVpTe/aK3Zs+VpyS2/PojB8Ean4kj1HVtI8Rppgso932R7JQsexXKtucckY7nuDXPeJfiX4S0TWmh8MafJ4h1po/Ia10/wCW19MyMOpGO1cD408Tax48vZfC3hFv+JPZhY550bb9tbcF3sepUuTtXvkk9a9E8K+GdP8ACOlxadZW4V1UCedQA8z9yT6Z6DpinlWSKvN4isuVPaK/C/n1aOKrjJw9yjJ+b797HMX9t468ZKU17VIvD+mk5/s3SQFZv99h1PuTSWHgrSdDGdPsUSTvNJ88h/4Ea7/yrbHzWzsf9/FVpVgzj7Kyj1DZNfVUlTw+lOFjzZYZ1NZzucdLYS53EMx9TyabHpt25+WByPpXTXOxWDwRPGB2Y5zWZdXEgJbDkn+HJAFdH16u/gSRDwNBfG2zd0KZ4tOMV1GwmjGF9WXtXm/xXtv7N8ceFddUYDhY3P8AuSD+j11WmalPFc8jllKjPQGsH4wo134IsL4YM1pdhWYerKRx7ZAr8/arYDOYzaSUnfTbW/6n0lZ0sVljjFvTTXfT/gBqemQ6VrptVmX/AEtXMUJPzZTnOPQqcf8AAar3NpLt+YcemK6+OePXdCTUEgjkla2h1CBto3bowGZAevKmQYqheSq4zBaNIpAZWHQg9DX2tKtKmlyrR3a9H0+R4EsPGpdydnpf7t/mcRcwFTnFVGtnkwEVjk4GBXUXFrqBJMVmEH+7n+dU57W/aILNMkSL0UuBj8q9COLl3X3nmzwUV0f3HN3NoIH8uWZVbuF5xVSaCJSD5hZfUCteXTCcl3VR6k5zUf8AZalcgyMPUJxW6q6ayOKVDXSJjeXF2DUVrmztk4aGUn16UU/bLzI+rPyF8Talaa34o1XUbQBba6upJYjjG5SfvY7Z+9+NRQQocHcmP96oBYsBkZ/KkFvIp5U/lUUaMKVKNKD0ikvu0Mpc7k5NbmtHbrdzJHAiiSVgiqDwSSAP1NenWttaw/EvSfCsG06b4ZgN3Ko6TXQQEyN6tuZBz0AwK8gDzWsbXKEq0I80N6Fec/pXoXhy+M/xH8U3ROZJoncH/rpJGf6ivl+KJ1acG4S0VOdv8T5Yp/JN29TooXSba6r7tWerat4kKLtTa7OcfNyOoyajsdTVvMMarHEGKoB/EFA3MT7nj8K47V7gjUGjU/LFhfx71sf8eccMGMFbdAf95juP86/F5YOEaaS6m3tHe7J/Hvji40Dw+EsN63t+xgjcDmJcZd/qAQB7n2qv8NbuHTtBvfFfiAx2thpkZEZx/dHLY7kZCr6k+teZ/GDXLiHxDYQwSsgt7QPgHuzEn9AKT4v+IzpHwx8NaDbSMY9S23VwQfvqqhiD9Xcn8BX3mBwTw+V0MLR0niJe8+qitX/5KtPVmtKreSb6HM+MPivqXjvxFLq14QII2K2Vo3zJbR54wDwXP8THn8K3/D3im18Q2sGnXEKw3eGFs8ZIjZgMlCp+7kA4xxkdOa8VjnMcoUdmI/CtrQ7+aEM8PM9tIs8Y9Spzj9K/RaGHowpRpU1bl2/r8yOaUanO3uevC2Y84IqDW9K07VWiur7Q7S8ltrZYQ01xKoKL0wqjg11enrY61p1vqljk293GJVH93PUH3ByKzfFWqWXhfSH1C4gW4bcscULHaJHJ4BPYYySa86sqda3PfTza/Jo9uEPZ69PvPLtdutJ0G7e2uPANiCMYdbudlbIzwa6L4Z+M9RttWeLwt4M023u549rzSzSbdg5wWbgVwXiOa5v4W1eyju4bNptk37z92k5G7YntjpV/RbrWvDWjweIri71R7Y3f2cW8V00Y4UMdzYOARwMCvExWEhVw/JPVvSzlKzfa3N+p1e1gqrdO6itb2jt62Pbf+E21mxuxBq2ieHLi4srh5I2jDSeU7cko3+FchcW7XE8kzABpHZyB0yTmrmg61F4wS4vfsc+nzJLslguJC5UkZB3EAnI9RWnJpmBw8Z/4EK9fLcHhMEm8PDlbtfd/q+72OKsqtbWTuc2bP2pBbc4xW+NOkY4Uxn/gQqxHps7fLsifHogJr11ikjm+pyfQ5tbU+lPFmT2rp00WR2/1X4Dipv8AhH7krkWuB65FX9egupP9nzfQ5dbL2qVLMDqtdEuizf8APIf99CpotDllBIjUAf7QyaJY+HcqOXz7HPw2qg/6pD9RWvYtLAwaBY4T0zGuDj61sW3hiaUZ8rH1IH86vQeGJi2FTp/tACuKtjqMtJM7qOCrR1WhDproXL3GosSBkBoyc+wJFbMWo6cuCLB5mHVpJAP0FRR+HpUIVkJPsQRVuPQShyQcV5dSpQk7npwhWirXLP27SJhl7CYkjH+syP51HLb6HMn/AB4TA/8AXTpVy30iDbllatAWSbFxbqNvBOOorldSnF+7f7zb2cn8TOYbTNIZ8EyoP7pwf1qb+zdHwALVpMfUV0h02CRtwg2+gFNnistLtpb+7jYW1spll2puO0deO9KWIT1u/vEoRS2M2Czt0XMemW6r/tN/9elaNCcAafF9Sv8AjXhN94R1fUb3UdVl1O1Z726ZiVum43ltqHsOoGKb/wAIDd3Ecc5ktWifJRhcjDhc7guev/16FiMJu66+/wD4Jj7St9mme7GezgbbNqOloR1HmKCP1pf7Q0FCN+s6ersQBtuOST0AGeteMWPw+u4FuLhVs1WRyzs9xHmMYbAz26GtGw0OPQWv76Z1kvrLT5L6zjjG4JwQspOMZXORWdbMMLTpylTmpNbJdX/T1FzV5bxser2eo6bqV1La2mqwSzwuY3iabY4YdRg81ovo1wi7ipx67twr5r8G+G/C/iHWNX/4Su/1XTPs0cU0EkHzPcu5xj5hkuxIIxXsWmWfgv4dxFtOv9SvddCK0em6xri2+5G/iIYhBxyM5rq9p7PlU5K8ltb/AILOV4ttvR2R1UunytjIA29MCmGK+HCvP9eanX4heCnv7fTj4isIr6cDEIkDgMf4N4+XOeOvNb8sYB6yn3BAq51pRtzI2p1YT+E5tYNQQZDyj8aeRdsmJIUlPqxGa3Syp1iB/wB9xTPMQ9Le0+paspVIvVxRqm1sznZLVpWJOnoCf9uqWrQwaTpN7qt5agW9nC00giG+QqOyj15rf8QS6lZ6JqFzpOlrf6jBAXgtEHMj9hjrjv8AhXkl63xt8Q2E+mzeHbG3hvUNvIJVjjJDcHGZMirgoyV5NJebsYVsZ7LRXb9LnoNppyXNvDPCimKaNZUO3+FhkZ96yPEitpV9pFssdlCuoPOnnXYYRho03BMjoW5AJrm9M8MfHK9sitl4o0bTrC1P2WFhNGIwqfLlcIxxx1NUvGHw28ceNLCHV28YWUNvb2sfmRtcSMJ5Ycl51VVwOeR0zVwjQhLmlNNa9SJ4+tUptQi09NT0bTJbGXQ7XVoNOm2XcatDC64kdmOAvPTkGpLqGa3urQalHEkTyFZYopCiqCQMZHLMCc+hr53OueNNKtZ4rb4hXFzbTFJN1xG52tkFCC6nYc+lInxD+K2oara+HpddW/e+bEbskUqEd3DgcAcnPtXoYHFYeEW27769l/wDix08RKSjJW8j6BG2/wBSjggs4y8ThpGVCNrdEQAnqByTXE/Hfx/H4c0oeGNO+e+uoGkmmQ58lSdgUH+8Rv8AoazPEPxIm8GeHbfS7C5+0+I9TUW9lIF+aOM/J9oYdmPO0fjXOeH4LC6+IV5qN+be40PwbDG9yZ5Rul8kHAAIJctMTx3r5ejKeYZhLFTXuu6jf+VWV/m3+Z2yccNR9nfVb+r/AMi/8KI/DljrGn6FDqNot7BbPqV/PI4RJLoqEhtoy3XyldmP+3/u17NLotumA8oQD0FeU/Dj4cReNfCnijxBrkEbat4jknFuzrk27A79y8dTIQPovvXq3hGS/wBU0aHU7lonsbm0tBaxkfPDIkZjnVuP+eiV9P7WUIrllY5MLUTnyTRCLXRoW/fXE5HfA4pJjoSuqRRyzBh95ckD68Vo3EAGdqRZ9o81k3SyjgSzxjvtwo/SspRdR6yf3npqMY7W+4rSiyl3C3sZnx6rVKe38vG3Szn3Bq6IXbpJdt9GNRzafPseZkkSJFLPLNIVVVHUkk1oqdNb/n/wTGTn0/JGVLFNIrR/YY1VwVb5ex61yPjHTrzV9DufD9jpcsk0iJJ5wICNLG44JPCjYep610svibRLWzku1v470IwQRWx3vI5GQoHfI79BXHW91pXxSh1e4uru70Cys7cK8QuVCXMzA7GkbgYXABXnNeJncKPJGvHRwa11f4J3etjTD1Z3dKTvzLYueHfE1roHhax0a1Y6vrtlGY2/s8eZb2zEnZ5kp+XjJBAPNUfAni3V/FM0zCxhtdJsbdLeTBzuuR3TjgEZJHQcVwngLxPrelWWq+G3kjg0gbtSu1aPDb40wgDejMUGPpTvCWtalofh94LaZYI3uGd22gsZCAMD8BWtGnKNW1WTla1te9+m3ovxMI1243irb3+Vup6pfWssp/eBiOwJOKy5bOY/IqqD2AT+tcbp2vajZLI8N7ds8nylGcyAufrxnHpwO9E93P8AZzcXFzdOzDZGTKw3uRz/AMBAr11i1BWSOWVN1OprLPFdM/kTQylCVYRsCVP0qCaQJHIzzqscQy5L8J9f8K4fU7yNQklq7Lt+YnG1ocYGBjqCeay5r+5kmeGZ1Z2YNJg8SH39664YxtfCefOlZ7nUXPiCTzf9HtkePAw0r7S3vj0orljcqnyyIZCO4wce1FY+2qPqPlj2O/hupsYa1jPuQxx+tTxmRv8Al3hP/AD/AI1y/wDbmpmYTC8dXHQKAB+XStLSvFF8nyTFLoDnbKvJHsRzXpKm+yOT20W92aWvgxeHNSkMMSHyNoKg5yzKvf61u/DgyXPjw7zn7Tp0Ere+BAxrHvr/AE7xFo15p4nFhdTRjyxP/q2ZWDAbx0zjHOOtXvBWtaboPikXl9eRwxwaGqFsFsPtjG35QeeK+c4hpVJ0JwhFtuMrWV+3+RpKzSs7o7OS5FzqbHP+sm/m1dN4hlEepyoDjGzH4AV5ra+LdAa7hf8Ati1XEin59y9x6rXV+Itf0u91PfZanZXG4AYSZc5+h5r80xOX1o1IqUGlZ7p+Rz20POPiHOuqeKdStgP3tuiCM/3tsY3L/Wqnxes55PDHhm5ALRWkZtHP90lVZc/UZ/Kk12EX3i6/8skyS3exGHQkkAc16drnh2G906fTr23aW2kiEMqLweOVdT2ZTX2eZYiOAjgr9Ft/26k/z+8uDSPl7P7wE+1aOmTmC9RkbGeKteLfC7eGrzYl3HdQMxCOAVcezKeh+maxElKOrZ6EGvqcLioTiqkNUzaUbo+gPgp4msrqzvtCvPs9oLPddxySSBFKs3zjJ4GDz+NWvFVza6xfQSWqLNYRgmFyoYT5PLqMcjsPzrxLRb6OO8n3qjrIhG1wCCcjHB969G+GWb3xENPiIj02a0kvHgYkrFJHgHaT0BY4rlzPDqFOeJi9Fq0exleL5pww815XHeIfB6v4b0stD9gs7zW/s0EECgmVioEshJ9MhQOnWvRIPhjplhoGseDpZ3vbUXDIs8iBXV9uVPHdTx9DVTxbregxaz4M0qa6K2+gXDT6gRCxCuTuwoA+Y9BxW/c+MdIs4RdX0lwsups9+ipCSRG7Hbn0OB0rzYUXL6vBxb5nzfg2auvB1K07pJe7+JxvgTRobuazu7m5k+16laSaW4Jxsv7XlAeOQ6A49xWwLG4Y8x4/CsZL601DXdVttBllRtQ2alZb02GLUYfmGPaRQR+NdPqHxB0K2jtryawv3N/bpeRrDGuz5+qgk9mDA+lRhpYijiJ4WzdndLyeq/y/7dNISoyh7ScrLv59SCHSph1jP5VONOmByIj7cGsCf4sXHziy0C1jH8LTzM5A9wABWXd/ELxNqEBiN3Faox5+ywiMkem45Ne3HD4me6S+f+RzSxmGh8Lb+X+Z3selzKu+WBVQdWbgD8TV+CwMkf7u2SVeuR8w/Q14tcXFzfrtnubi4X0kkZxn6E1oaPdtDJEbV5IJYhgvExWQN/eXBGR7U6mCmo6y/D/ghTzCEpWUfx/4B64LULkfZIPwBp0c6xcfYoeOOVNcjbeONdt+J7m2uY8YDzxblJ9N64IPswqG68a+LYiJlstLa3zw0MRdSPc7sivOlg683bT7z0o4+jFXaf3HoEV+zEBbS3H/AGyrQhuZGH/HlbH3EdeXxfEjXBOj/ZNOSMfeiERIb3znI/Cu10H4i6ZcSmLVrFrIEZWaAmRR/vLjI+ozXHiMvxEI35b+jNI5nh56K/3HSRXcqn/j0hx6BcVdjLXX/LFYj7MQKu6ZFpGrQ+fY6hbXEfcxsOPqDyPxqxcyaNpCI95qVvCrOqDJBJJOAMCvFnVknypalyxUJaQTb+ZBBpk4YYMci+zZx+laaaVLs4Cg+oWpIdV0SF9n9p25YdQFNbUN/pz2zTJcwtGoyzBhxXTh6E63xSS+aPNxGJrLXlf3M5+aymztKMoHo3Wue8dLJD4Q1PLFS6LFn0DOAf0rorzxj4ejLGW9aLHTdC3P04rzrxV4803xJZvow/tLSzJcIRcJbx3IkUN93ZuGM4HrTWDqVoyjDU2oznCUXVi0k10MS2+0w6Rpts0GniF7qEoA8itK+3dk8Y3VELu9a1sG+x6dugt5iiu77UG7kgY+leSax8QLizvboaXFol/aadM8lu7GaKbbuK+YULAbueQv8qo/8JvrbWUbJpOi5igaVbUzSmbyTyWCl+nfHXHOMV4y4WxT1aW/f18/NHZ/a2GT0f4Htsl7cSC4glsNGzsDSxid/wCINhiNvU5rN8R3WoSaBrD3C2USDSJLdRCzMxIOMHI6V5fp3jTxbrFn9rs/DWlyQPlPMMhBbbn+9IDxU2o+LfE5sTZtoOmRXF4kkASE+ZKVyc4QMfzp0eGcXGcbRW66ryv18hzzTCuDu39zMj4eST6r8QNJsG3Okd6bhmY5LbI+B+GP1r0Hx74M13xJrGo674UnsNWt5YRa3duCjSW8ka4KjcOT3GOa8r8KaneeFtXOvCONDab0zPnDOwxtAHJP06d69M8F/GC6/tmHRdW0qx0+C9bdHLbxGJhI33WYHgg+tfS5rSzCjiFjMFFS5IWs+ut3pv2tZng4WWHq0nSrys5S/wCGNLwFf6ToVrcDXdFF5o08VpLFOlmJVtpwvzo2AGVgRkn1FexfDqez1Lw/cLapJi2vpond92JCTuDLu5AII4rynxR4ggj0PUbrT7i+CBmgmutOg8yOCTqRIRjGfWum+F3xHceGbsvMdcujdkB0XyFjUIAAwIz/ADow2LxWPp+/Rcbvz6Jd1bX1+RdTDwwtS9Opf7up6m9gpH3BTRZLEjymPBRWYcdCAcGvL/Emv+IfEKiO4mjs7VW3C3tiQCR0LN1P8qy7TUtZtbmPfqV80AO6RTKxDKAc5z2r0FlUlBzc1da2D65JvltozH8d+Nta0TxZfLbG3nM0NuZZLmBpWY7OADuAAqj4d8WarrWoTRXlpZRKLWSVHhtDE+4YAIJY+tVtf8YeDr7WrnUZ9X8PTNKEVVmiuJGj2jGPkYA/lVIfELwlD53l65pVvcSRmIXMOmXDsgJGcBn56V8nDDwqYWMPq7dRxScnGW9lrtqelGpOnX55VfdT2TW3bc9Rsw62u0k7QhGPwqzp+pQ2miqknP8Aoj8DGOVNeZL8WvDaRGI+MZ3JBBMOiYPPHG6Ss+f4neFray+yjXvEs0HlGHI02BDsIweTn1615UeH8U7t9+0v/kT06mb4aScf1X+Z0cHwV/tOyit7nxVIAwjLJBZ5ChgCActz1rH0vwDo/hC5lki8QXT3colt3hlsRs2B8HkNkAgc4qmnxy8M21jFp6J4iuLSMImCYo2YLjGWAz2rAl+I76ld6hd2Fpfva7nnZVXf5EZbPzkDgAnrXu0qWYckoTbs32S0+481TwkqqnJ6pd7lIQXVr8RL3W9UvItS+xQ/bop4kKpIxG2JVUj5QGwAPauatAkmuXb3jOLW3BnusnBlK87T7tIeKu3/AIjfXru4iWe3t0uIY43luCFJ2Nu6gdc1Xl0LxHrSzfZNL1G++1SB3uobOVvNAGAMhcEd898V7eHpTWs9HypeiX4dX+B51dwvanqk2/V/1Y9A+F/xYufD3hy7ivdQtYVa9HltdQvKmWBd1ATlQSByOle6/BrWf7Y0PVkCw7YtWlaNbd/MiVZY0lwjd13FiPrXzn4d+D+o3FlH9u8L+KxcE5Z1eK3j/AOM9K9V8F+E9Z8KaJPplkL6ztDKbhrdrlHcfIASzJ97OMADpXbOtTqpUV7tur20+ZhTw1WMnWbv5Hq+peLdC065e2uNRiE0f3kQFyPbgda4vxJ40v7sBNHi+yQ5/wCPiYAyP9ByAPfk1iR6LqLXtrEmh34hmUsLkxhY04/iz/Xmi70xdOe2sr29iinaTdFZxHzJsEDg9lHU5bpit4rCUmm6ib+/8F+ptzV5qyi0bOm+OPEdwy28ltpsu0Ze4kDRqi92Yg4/Ic1x3jb4i3Ou2aaOumy3D3LZSyX5DdBe8vdIeCcfebvgCqWq+MPtzPp/h05MbCNJl4j38B3XjLHsWPrxisnUmsPC2lW0hgmvr2XO+7ZsQ78g7c9XA6bTxwTXFVqxqStCHL27vzfY2jGUYvmlf8v+CcXr09/9ouoLiSKF2PlzXHCq4XGUiUfdQdMjlsUeGbXT7O1tp9UWeeG5l3yJbsNyRg4BAIwST2NZd99o1a83YaeWVlVVUcseAoA7VuPoM9tBBpqMC6lkdwPuheZWHHYkL+ddMaa5eVnBzvm5ka+q6TaX8VwNEk1G9tIgnkyGMSSAqB8xj+9gcADlRmuO0vT86v5LpdWjuu1IpuWkfA6MeFJ7cd8V22nf8S64heGcWsyYw0bfPGMcDAHSn3XxWurq08udIpHzjzNnofvY5HPtiilhlBNJsupWcrNmDBA8V2tnJCTJCP38ewqkCcEjHUsT+fvWf4o15ri7FlbRKscRw5ZQdzcZA/2RV/WfHsupxJJNFGtzANomA+Yp/dY459vSuIe9Vpi5B35yOMAZ60extO7FKuuTlTJZXmZ5S7LIAepXgkccVWFtNHcxJNEN0ihguQSQemQOh9jV2L/SZvs9uAtxjgPhQDjtnv7mls9Iu5LaecskUK43sPmkYn+EY9a2TsYNXJpLX7FsS5nWCRlD7GTccHoTgfpRTo7aGBQkmxW6nz2O48UUh2FUZGCPeliJimD4JGeR61YS1lx8qx89yakWynYbSkZz6NXtc6PK5GWY7qF8g8+7Dhvr7+9dzY/DG1l0OXVJNWlj+128CqiQA7d6+Yw684worghYSpHkLFkKcnf14r267VrXwvo1pt2tJbpOw9B5aov6KT+NfK8VZlWw8KKw8uVybvt0s+oKDV7nl0vw3haZUi1d+SBlrccfk1a2q/CvVmYzpeadMobbk7kJ6exroILY+cCe1dtZukxltZACs0auv1Ar5OtxNjqFnGd+90v8h3Z5NYeB/EZUWsUEM+35lCXC5/DOKmXTvGNqxWO31U44Jjl3D9Grtrl5NMvQ6ZDI2RxVu4f+0l+12Y+dv9bEDg59RWz4pxM7e1pwlHzT/wAy4K54b4o0LxXrN2EubS+MEY3lrgjC+pzXPeMPBepeDtSS2vomEVxGs9tNj5Zo2GQR7+o7V9LWWiDVNB1fKsZolR1z1xyCP1ql8WtMifUtOsJ7aK4hXTYsxyAEZyRnmu7KM9njMasKoqKtLRLsk/1OuMUoXfkfLUSyLIrLnINexfD7SLnTtQ0d7hGjm1CeNFRuCLYbmJI7b3Gceiir+n+D/D2nWkd1HpaC8urpUieSRpBDEmDIygnGScKD2wcVuaYj3PjbT7uUqqiV5AjEZICEAAdele1icXzwr0l8MIyu+7S0S+d7+aPRwuH5PZ1H8UpK3kr6v/L1OY1SR9S8b3Y27i91ISMdQAa3fHKTProgWIiO2tIIFxgdEGcD6ms3SrW5uPEE1xJdQSApNMQrhjj04HFaPifSYdQ8TahPLKA7SBQPNUYAUDoeldCxEY42jH+Sl+LcV+SOaOHbo1JL7VR/gv8AgmJp8N5aX0VzBDKJoHEqHb0ZTuBz+GPxrr9e0qHVNMuorBPkhX+3dOXHJtZj/pEI/wByTJx71iQ+HSI8x3txtHZLletb+nX6aPZ2ly+6RNDn82QHkvYT/JOvvtY7q87Oq0qdenjaO60fz2/H3fSTO3D4e9J0p7M4cWMmzzHaNY15+ZgM1IbRr6QN9qtQSMBFfgD6AV0mt+GbTQtSuLNY9SuIkYhJBOqo8Z5UjjpgiqtoLe1Ul4dUMa9M3YP4AcV7kc0pziqlPZ7HIsvezM4aW9jCzy3FrGkmELO20fhkdaiXR2dCYnSVc9Y2Dfy71uS/YLt8T6CZwvINzqCjHvjPFNN/p2mqRBpWnW+7ghbwtu9uDSlmfZa/IuGAV9Xp8/8AIzbNzBcNE15CsrLtZGuE3Ov91hnkD8xW7aeTHGFS4jTPC7ZlBH4jrWUmo6RbZnTSNCgcZYTC08xgfXLcZp2leL7WW3vIZPEMsovTgtJZKXjXniPA+QGsHj29eU2WGS05jakt4ZCrSxuzZwJYgQ348YNT2tjH5oGbhgxx/wAexLZ7dKrReOrNkMS6zI3lJtVBZZYqox3+nWsLVfiHrcqtZ6d58S3AIS7kjCSCPkEoo9em49Ky+t1Zuyjb1/4Y29nSgrt3/r1Otu9T0zRba8vIblbu6siEe1g+WYyE4CH8euMkVzWqa/rfiW0updST+zdPtmCTLG5VFl5Kox+87jIJwQK5OK7/ALBuh9lb/iYCJsu53C1XvI3+2O3vRqN6JtIsdNR3WC2y2x+ru5J3se5PB9sUTp87u9fMUcS4LR28jvdJ8dazowhjuDHcqoVAtyvLk527XX17Z6V2Np8T9P1CO4guHGn3ECGRllcMjqM5KuOp9q8CXUwgmW1a4WIQeUxz97ByXA7YrQSSO1kkSa2ktpANqgYeMoQWGz0fnODXLPAQ7HRHMpuzv957Rdvf6zZw3VvGzWk6+bFOWVI3TpuyxHFc7LZRSSsDrWkw7Mgv5xk2nnpgYOOuRXGJcx3EaPbuk1mq4W2nJDIvOWXnAJPYevStZVWdGW2iklEWC5AClMk4GO4z3ramvZqy0JqYh1Xqec634TvdLvp7OPzNVMWDBeWcZMEgIyTyM59R65qe90y4hjtb61uJLq7nU3MkIt3EltOOobK4I64x2r0SaTVoQvkWnklW5eUBgTz8gwcfnWvZeJ7tnKPonnFTsYJcbWL89O2P0rf6zJbK55/1SF92jxDy9UtIVjttEM26Nd7XOn+YY35yFLLwOa6LR9G0JYbG6u/GTaderIlzJDJokuYZAclQwPI/DFeman4zVLUy22iFWWQqZGuw44zkAL1PvyKltvFNzfWoez0XUmkLZBlgXyx14zj5s+tZSxVS2it81/kzSGDpp25r/J/5nket6XpemR2N3ba7B4gEdy/m2MNtLDhCd27LLjk8H6UmmWMWvNHa3d+2mxxySyJe3FnK6xqR8sQCKTkt07CvdbaTxTdMtxHoMSW2zDLPIsZDepbPH0xWpDPrks/2cpDp8J/iT9/LJ16YG1fxrB5lOKtbXvdf5Gv9nRk7309P+CfOmi2vjD7SNJZ9b0rTLuUG5f7LN5WAfvsgA3dBXtvh6DTdOikC67JJPdyedLc3ejNE0zYwDkcY44raRNY1eCZNutwjfsAvpUiVvfC5NXNWWLwzp6XOqarDYws6gubcMc+qAckD2FYVcyrTfu6en/DG1HAU6Wr19SrsluriKK21uyjVMtIWszmXnheeAvXOOa2l06EvuiaHcx4CrwPxI4/Gueg8eeFHuGU+MtSncq5CR2bJ5hGfucdfauZ1v4mXOsaNdWFppGqxPdW0sMdzc3IUKGBCuRgcnpj3rmlWxMtG3/X3HQlRirpEurfFjwBomoXFnJO9/LDkO1hYJIgbuN5wD9QMVl3Hxk0qHTf7UtvCtrJbsCY/tWoQxyyYOMCJELZ9ia8r8K3mnaTo97FfFIrhGZZopF+dxjAXB960tMFtb+GMywG1mljby99kTvz91vNxx+FejLB0uqbPOWMqS6pfI6a9/aG1SC1W6sPCvh+2PmFPLmZ5ZV4zuKgjA96oaj8dPE3iHQbm2urXTGS6Bgexj01yssRHLeZuyv4c0601vS5oooV1O3lkwqbTayk56YyoyxzWnZ6tYyyJFBcz3DyP5ai206dg791U55PHQelT9VoJ/wAJXJ55y3qHmn2rSGAWTwS6nofJubgH/wAeJq7bXHh0IYY/C3im2e4Tawtb/iVPTDRHIr0MeJtOSZ5ZNS1L7PGwVlhsnWNCDggt9eMda1rXxdotrruqs115cdwlobdvs8pXbsOQONy88+9VOo0vhf3scMPFv4l9yOP0r4b+CfEFjFd6fqevW5ZvLkju4Y5fJk/uOFCkfXpWr4h8b+N/Dgj025+IerMphX+zk0i0URuijbtbGCuMDjBqPXLuygutQ1RbqeKLV50MKxr5Ussca/vJ8HlVJwozy3Ncxr41PUbWyj0S1vZRJKXMlpGxwcBVXcB3znk04VJN+89H3FOlFR91arsdDYfGP4h2VvaofE88z7x551Ox3hASAOWXJHrW03xr8XaVc282qJod9ptxOYlvIbQr0xltuQcd+a8807wz431DzYI7bUyInEcq3Em1UY9ju/pWpJ4S8Q+ILSLSILZd1gxa5nmkWONXxgAE9TzjjNKXsm7Sat1HD2ijeKd+h6pd/Fi8uEu7Gee2t5I18yOex3H7SoxkDdnaeRivM9b8TRPqTWirdEZKTyY2ElgPlPViDxknmrug+A9Xi12CbV5NMsAV/dRm5V9zhQFBAGB+NW9b0QaRfRQ3djHO86fJMpErQ5AHVchufXoK5YfV4TtDW66HW/bShdq3qc7beIpbL7T5Ihito0w7ohMsirwBuxwGJ4AFYOt65eaoYIiHk8sKoRF+Xe2ABjHHHFd3a+A4dMMlve6U+oPOphieYtDbQy/L91hzK2MnpgVajksrTTToVnY3backobzYrfcLmcEDzJXYAHk7VHG3Oa6IYiknzQV2Yyw9aS5ZOyOd8H+GpdMv7i/vTFc6jZs0VtY28iylZvu+bKw+UIueBkktjoK1ktDEJLqQ29pFtESrc3MSFI15+bnOWYk8Dvis7VIp/DVhDcX1npcgcMls08mZV6BmWNcBsc/M3Bxxmq+lQ6LZ3TTtZpNbeWpSTyfNb5gMOFIwSWHTtit44iy5rXuYOhryp2sZXiPxRp0UEtvpWLq5lBV7tU2xxgjB8vPLE9MngdhXEtcTAbQxUAAY9hXpsulQagniDWLHwy8xt4Y3ls5IwEtoT1kBU53f41z+j6VJqkkurqbCzt4QEtzdOPLTGPug8sV46561tCvdXsYVKDva5j6dpU16FguFaIy4cTOD+7QdyMcg8YrWtvDunQ6r5Dr9oliUMyM3lxJjGTLI3QDPIA7irlheXuj2Ul60Je7nuBF9sSVWlCAZZYR03H+92xiq9xNbyWcmqmFrmIY2xTOScZxhwBy3BOT60pSk35DjGKXmQNj+zb3UHWy+zxHyYHgjK+Y56gEjLADjNZ8V/IkEn2YlZcrGFjTKJwMuTjqOAKzru/u7u7UrkEYVIkX5V9AB0rRtITaW+ZZTJIBvFpH91W4xv9enP61soKK1MnU5noOs47m4h3z2fmNkgOzBMj+v1oqGfUbeRh57MZAoDfMcA+gx0FFVZkcyPYB+zt4qh/1esaMAf+uo/pTE+AviuDj+2NH/ADl/wooqVianf8ifZR7A3wL8UeW5/tTRycHvL/hXoPiizU3yRJKFSCCOFQY+m1QP71FFeLmtOOJrUlWV7c3/ALb2OfExUY6GD9kCNkzflF/9lV6HUYRJC6ySCSIAf6oYP/j1FFefXyvCt25Pxf8AmcHOzoJ/DkmswpNDPCFcZAkiOR+TUy0+HeoxyB4r+1Qj0R/8aKK86eCow92MdPmdlL3tzsNC8PTac7NdzQyh4zG+xT835muJ+Lnw4vPG2t2N7Y6hbWwt7X7O4miYkneSCNre9FFVw9hqdLMvaQVmk/yO2b9yxUl+Gd9Msa2t9Zxx28ccECNE3yooyckHqXO41X8KfBbVtE12PVtQ1axuAiSjEcb7izjAPJ6UUV9FGCjhK0V9panbKtOVam2/h2I9B+CGp6G93NNrFhIZoXiURwOMFmByct6CptX+EOs3ur6heW2p6asN1MXUSRSBwMAYOD7UUVtFt4xye/Kl+KIU5Kkku7ZXl+CHimWErba3pFvIcfvFikBAHbrVzwv8FvFelX5k1bW9L1K2lzFKjLLkwsMOgzxzwfqKKK0x9OM8POMkLD1pxqJpieKfgn4iv9G0eK11yzS705ZLGWVjIBPAGzCTj+NQdp9q5n/hnnxfKhB13SnB6q8k2P5UUVy4CT9il5v8y6s3zPUhl/Zy8XsoU6poOc5D759w/wDHalj/AGbvFs3P9qeH4yF2naZvm9z8vWiiu+MmYuTJW/Zu8Xu2bjW9HliYbHjEkwDJ/d+7RB+zrqVuflm0ohQeWuZyX6/KTt4H0ooobZpDuTad8CfGUG4i68MFSd4izMEXrgcLlh9etI3wL+IRM839uaAbi4PzylpS3GcAfJ8oHYCiitIpbmcpy0VylF+zf4yhIVdU0BlMolk3yTMZSOm47OcVbk/Zx8U3NzG0l/oHlrtDIJJvmH8X8Pc0UUObuJLQu237MXiOI7zqmibyfWUgjJPI2/T8qksv2Y/E9u8sJ1rRJIJY2RkkWVs5OQenUHHNFFZupIrlSL0n7KmuqIpYPEGlCUEM6PDJszghiOe9W7b9nDxZYXi3sPiDRt4G0o0cpVo8Y8s/7OMUUVHM3uCk1sacH7Ot9ZE3NprMEMrKcwlpHhPX5SDyV5FSWHwLu4Im+2Po5nZWjc2wlRShJ4A7UUVzzR1U6kh7/BvVrJB/ZkujWyhh/pB803Deg3Ywqj0Ap7fDDxvdRXEJ1rR7IPkGa0EvmsDnglgQPwooqYwTV2W6s1omW9N+FviOwsI7a91W11KWHISSa4lAC9hgAZx6nmmy+CfGQdFs59Dgi3Msoae4csuDtxkeuM+tFFZxowlJ3Rbr1FHRlLTfht49uoJU1XX9JgL4Uy6cJEcrk7hlhxxxxWdH8AdS1TVJ7u8uNMeCAlITNPcXExXuSX4BPsOKKKbpQUpJKxH1mo4ptmhJ8BdXRXawuND08qSY5YvNMzDHRnPr3wKzb39nbW9RtYbe51myW0VmmmhjeXMsh6fMRkBe1FFYygoO8TVVpyVmx8X7McMzfaLySwlkXARleTft9C2OauJ+zYJUMX2+OGAo0agTyyGNSOi54oopwbbWr+9mcptXaS+5GrZfAGfSbeyhstdQ+SoSSSWAbyg5CqR0+bknvWqnwbuGNpJL4huFltMmEwKI1jc5y6gdCQSDRRWv1eDnr+b/AMzH63VUbX/Bf5C2PwQtrG1FnDrd5FaBi/2eMKELE5JIxyc81cg+D9pBL5y61qYlwAX8wZIHQHjtRRV/UaLeq/F/5mTx9daKX4L/ACGn4HeF5bx725txd3UhBkmuQJGfHTOfSr+nfCrRdJsRp9i09tZrK0whifaAx689ce1FFaf2Zhm7ON/m/wDMj69X35vyLD/DqxJjMdzNH5a7R8qkn1ySOaqS/CnS5j5kkrSS8fM6AjP0oooeUYRO/J+L/wAylmWJX2/yIrf4TaYtw7zw2bRFdoRYfmx7scmon+E1ubcRrem3CMHSK0UQoCOhJHJ6dzRRWUssw0Y3Ufxf+Zt/aWJv8fbsZ9/8LNWuo38u/wBOhc4G9I3EhA/28kgnnJHrXOar8CvEGqpH5urab8iYEOZRCjE/MwUdSR8vP160UV5yowpS9xWO14qrOPvP8Ec7ffs6aveX4nuD4cJkCqzZnYxRqV2rGCMAAAioX/Z31G6gtl0u70uNkTDi5eRkC+bwiqqjA29+uSaKK66c5aK5hOT1Zr6b8KPFumW2uabDf6JAZYJYrV7dpUWDdtAG3b0C5HUnmucg/Z+11r1priTw7NM4RUZjKVh2gAbU2468n1oop88o3sK/NuMvv2cNflWQJf6GFZGjVW80iNWxwvHy8jOR61kzfs2eJ5iIINS0KBFO+T55j5kn94jb0A4AoopwxFTuZTiiD/hl7xVbsrprGgnYm1QfOHJ6n7v1qhP+zT4yWORTq3h8+ZgEh5hx3/g78Z+lFFdFLE1Hu/yOWpBLYq/8M1eLU/5iPh8k8kl5v/iKKKK2+s1O/wCRlyRP/9k=',alt:''}));const icons=(h('div',{class:'ahic ahic2'},h('span',{class:'ahver2'},'v'+APPV+' Pro'),net,h('button',{class:'ahib',title:'Alerts',onclick:()=>alertSheet()},h('i',{html:xI('bell',26,'#fff',1.7)}),bellN),h('button',{class:'ahib',title:'Settings',onclick:()=>show('set')},h('i',{html:xI('gear',26,'#fff',1.7)})),h('button',{class:'ahib',title:'All pages / data',onclick:()=>moreMenu()},h('b',{style:'font-size:20px;color:#fff'},'⋯'))));
   H.append(brand,mid,right);try{mid.querySelector('.ahsr').append(icons)}catch(e){}if(!dvOn()){const dv=h('button',{class:'hbtn ahdv',title:'Full Atlas screen',onclick:dvToggle},'🖥');H.insertBefore(dv,$('#hMore'))}
