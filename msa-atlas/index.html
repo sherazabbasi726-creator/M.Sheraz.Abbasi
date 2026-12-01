@@ -3581,8 +3581,23 @@ function subSave(){if(!DRAW||DRAW.pts.length<3){toast('Tap at least 3 corners');
   modal(DRAW.edit?'Sub-area':'Name the sub-area',h('div',{},h('label',{class:'f'},h('span',{},'Name'),nm),h('label',{class:'f'},h('span',{},'Note'),nt),h('div',{class:'f'},h('span',{},'Border colour'),sw),h('div',{class:'mut',style:'font-size:12px'},'Inside '+a.name+' · '+a.zone+' · '+fmt(Math.round(polyArea(DRAW.pts)))+' m²')),
     close=>[h('button',{class:'btn',onclick:close},'Back'),h('button',{class:'btn pri',onclick:()=>{const o={name:nm.value.trim()||'Sub-area',note:nt.value.trim(),area:a.name,col,c:DRAW.pts.map(q=>[+q[0].toFixed(3),+q[1].toFixed(3)]),u:Date.now()};
       M.subs=M.subs||[];if(DRAW.edit)Object.assign(M.subs.find(x=>x.id===DRAW.edit.id),o);else M.subs.push(Object.assign({id:'sa'+uid()},o));saveMeta();close();DRAW=null;drawBar();draw();toast('Sub-area saved – it is in Quantities and Reports')}},'Save')])}
+/* label placement: the point deepest inside a polygon (so a name sits in the middle of its own shape), and boxes that never overlap */
+const PCEN=new WeakMap();
+function polyCenter(C){if(!C||C.length<3)return null;let r=PCEN.get(C);if(r)return r;const bb=bboxOf(C);const dEdge=(e,n)=>{let d=1e18;for(let j=0;j<C.length;j++){const p=C[j],q=C[(j+1)%C.length],dx=q[0]-p[0],dy=q[1]-p[1],L=dx*dx+dy*dy||1;let t=((e-p[0])*dx+(n-p[1])*dy)/L;t=Math.max(0,Math.min(1,t));const dd=(p[0]+t*dx-e)**2+(p[1]+t*dy-n)**2;if(dd<d)d=dd}return Math.sqrt(d)};
+  let A=0,cx=0,cy=0;for(let j=0;j<C.length;j++){const [x0,y0]=C[j],[x1,y1]=C[(j+1)%C.length],f=x0*y1-x1*y0;A+=f;cx+=(x0+x1)*f;cy+=(y0+y1)*f}
+  let best=null,bd=-1;if(Math.abs(A)>1e-9){cx/=3*A;cy/=3*A;if(inPoly(cx,cy,C)){best=[cx,cy];bd=dEdge(cx,cy)}}
+  const N=14;for(let a=0;a<=N;a++)for(let b=0;b<=N;b++){const e=bb.e0+(bb.e1-bb.e0)*a/N,n=bb.n0+(bb.n1-bb.n0)*b/N;if(!inPoly(e,n,C))continue;const d=dEdge(e,n);if(d>bd*1.25){bd=d;best=[e,n]}}
+  r=best||[(bb.e0+bb.e1)/2,(bb.n0+bb.n1)/2];PCEN.set(C,r);return r}
+const lbHit=(R,b)=>R.some(q=>b[0]<q[2]&&b[2]>q[0]&&b[1]<q[3]&&b[3]>q[1]);
+/* sub-area names: a small pill inside each sub-area, moved up or down if it would sit on the main-area name or on another sub-area name */
+function subLabels(x,P,s,R){if(s<=0.15)return;x.save();x.setLineDash([]);x.textAlign='center';x.textBaseline='middle';const fs=s>0.6?12:10.5;x.font='700 '+fs+'px IBM Plex Sans,system-ui';
+  const L=subs().filter(sa=>sa.c&&sa.c.length>2).map(sa=>{const bb=sa.bb||(sa.bb=bboxOf(sa.c));return {sa,m2:(bb.e1-bb.e0)*(bb.n1-bb.n0)}}).sort((a,b)=>a.m2-b.m2);
+  for(const {sa} of L){const c=polyCenter(sa.c);if(!c)continue;const [u,v]=P(c[0],c[1]);const t=sa.name,w=x.measureText(t).width+12,hh=fs+7;
+    let pl=null;for(const dy of [0,1,-1,2,-2,3,-3]){const vv=v+dy*(hh+3),b=[u-w/2,vv-hh/2,u+w/2,vv+hh/2];if(dy&&!inPoly(c[0],c[1]-dy*(hh+3)/s,sa.c))continue;if(!lbHit(R,b)){pl=[vv,b];break}}
+    if(!pl)continue;R.push(pl[1]);const sc=subCol(sa),vv=pl[0];x.fillStyle='rgba(10,14,16,.72)';x.strokeStyle=sc;x.lineWidth=1.2;x.beginPath();x.roundRect?x.roundRect(u-w/2,vv-hh/2,w,hh,hh/2):x.rect(u-w/2,vv-hh/2,w,hh);x.fill();x.stroke();x.fillStyle=sc;x.fillText(t,u,vv)}
+  x.restore()}
 function subsDraw(x,P,s){if(s<0.05)return;x.save();x.setLineDash([6,4]);x.lineWidth=1.8;x.strokeStyle='#e9d5ff';x.textAlign='center';x.textBaseline='middle';x.font='700 11px IBM Plex Sans,system-ui';
-  for(const sa of subs()){const sc=subCol(sa),on=SEL&&SEL.t==='sub'&&SEL.id===sa.id;x.strokeStyle=sc;x.lineWidth=on?4.5:2.4;x.beginPath();sa.c.forEach((q,i)=>{const [a,b]=P(q[0],q[1]);i?x.lineTo(a,b):x.moveTo(a,b)});x.closePath();x.stroke();x.fillStyle=sc+'22';x.fill();if(s>0.15){let cx=0,cy=0;for(const q of sa.c){const [a,b]=P(q[0],q[1]);cx+=a;cy+=b}cx/=sa.c.length;cy/=sa.c.length;x.lineWidth=3;x.strokeStyle='rgba(0,0,0,.75)';x.setLineDash([]);x.strokeText(sa.name,cx,cy);x.fillStyle=sc;x.fillText(sa.name,cx,cy);x.setLineDash([6,4])}}
+  for(const sa of subs()){const sc=subCol(sa),on=SEL&&SEL.t==='sub'&&SEL.id===sa.id;x.strokeStyle=sc;x.lineWidth=on?4.5:2.4;x.beginPath();sa.c.forEach((q,i)=>{const [a,b]=P(q[0],q[1]);i?x.lineTo(a,b):x.moveTo(a,b)});x.closePath();x.stroke();x.fillStyle=sc+'22';x.fill();}if(P!==W2S||!LYRV.labels)subLabels(x,P,s,[]);
   if(DRAW&&DRAW.pts.length){x.setLineDash([]);x.strokeStyle='#ffb020';x.lineWidth=2.5;x.beginPath();DRAW.pts.forEach((q,i)=>{const [a,b]=P(q[0],q[1]);i?x.lineTo(a,b):x.moveTo(a,b)});if(DRAW.pts.length>2)x.closePath();x.stroke();x.fillStyle='#ffb020';for(const q of DRAW.pts){const [a,b]=P(q[0],q[1]);x.beginPath();x.arc(a,b,5,0,7);x.fill()}}
   x.restore()}
 
@@ -4091,7 +4106,7 @@ function despike(R){let C=R.slice();for(let pass=0;pass<6;pass++){let ch=false;c
 
 
 /* ============================== VERSION AND UPDATE ============================== */
-const APPV='14.5',APPD='1 Dec 2026';
+const APPV='14.6',APPD='1 Dec 2026';
 const cmpV=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d}return 0};
 async function doUpdate(){toast('Updating…');try{for(const k of await caches.keys())if(k.startsWith(MSA?'msa-':'as2-'))await caches.delete(k)}catch(e){}try{const r=await navigator.serviceWorker.getRegistration(MSA?'./':'./alomaier');if(r)await r.update()}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function checkUpdate(manual){if(location.protocol==='file:'&&!manual)return;if(!navigator.onLine){if(manual)toast('No internet – cannot check now');return}
@@ -7750,10 +7765,10 @@ function scaleDraw(x,s){if(!LYRV.scale)return;const c=$('#map'),dp=devicePixelRa
 let AREA_NPTS=null;
 function areaPts(){if(AREA_NPTS)return AREA_NPTS;AREA_NPTS={};for(let i=0;i<B.n;i++){const a=B.A[i];if(a>=0)AREA_NPTS[a]=(AREA_NPTS[a]||0)+1}return AREA_NPTS}
 function labelsDraw(x,P,s){if(!LYRV.labels||s<=0.045)return;const tiny=s<0.08;const N=areaPts(),big=s>0.22;x.save();x.textAlign='center';x.textBaseline='middle';
-  K.areas.forEach((a,ai)=>{const [p,q]=P(a.lx,a.ly);const t=a.w?'Wadi '+a.name.replace(/^W\s*/,''):a.name.replace('AREA ','A-');x.font='800 '+(big?13:tiny?9:11)+'px IBM Plex Sans,system-ui';
+  const RB=[];K.areas.forEach((a,ai)=>{const ce=a.w?[a.lx,a.ly]:(polyCenter(a.c)||[a.lx,a.ly]);const [p,q]=P(ce[0],ce[1]);const t=a.w?'Wadi '+a.name.replace(/^W\s*/,''):a.name.replace('AREA ','A-');x.font='800 '+(big?13:tiny?9:11)+'px IBM Plex Sans,system-ui';
     const sub=!a.w&&big&&N[ai]?fmt(N[ai])+' pts':'',w=Math.max(x.measureText(t).width,sub?x.measureText(sub).width*0.85:0)+14,hh=sub?32:tiny?14:19;
     x.fillStyle=a.w?'rgba(10,40,60,.78)':'rgba(10,14,16,.80)';x.strokeStyle=a.w?'#4dabf7':'rgba(255,255,255,.55)';x.lineWidth=1;x.beginPath();x.roundRect?x.roundRect(p-w/2,q-hh/2,w,hh,6):x.rect(p-w/2,q-hh/2,w,hh);x.fill();x.stroke();
-    x.fillStyle=a.w?'#cdeeff':'#fff';x.fillText(t,p,sub?q-6:q);if(sub){x.font='600 10px IBM Plex Sans,system-ui';x.fillStyle='#c9d3db';x.fillText(sub,p,q+8)}});x.restore()}
+    x.fillStyle=a.w?'#cdeeff':'#fff';x.fillText(t,p,sub?q-6:q);if(sub){x.font='600 10px IBM Plex Sans,system-ui';x.fillStyle='#c9d3db';x.fillText(sub,p,q+8)}RB.push([p-w/2-2,q-hh/2-2,p+w/2+2,q+hh/2+2])});x.restore();subLabels(x,P,s,RB)}
 function heatLegend(){const stops=[['> +1.50','fill'],['+1.00 – +1.50',''],['+0.50 – +1.00',''],['−0.50 – +0.50','on level'],['−1.00 – −0.50',''],['−1.50 – −1.00',''],['< −1.50','cut']],cs=[1.75,1.25,0.75,0,-0.75,-1.25,-1.75].map(v=>'rgb('+heatCol(v).map(Math.round).join(',')+')');
   return h('div',{class:'hleg'},h('div',{style:'font-weight:700;margin-bottom:4px'},'Cut / fill (m) – '+(HEATSRC==='need'?'design − NGL':'design − ground now')),
     h('div',{class:'hbar'},h('i',{style:'display:block;width:100%;min-width:200px;height:10px;border-radius:5px;background:linear-gradient(90deg,'+cs.slice().reverse().join(',')+')'}),h('div',{},h('span',{},'cut −1.5'),h('span',{},'0'),h('span',{},'+1.5 fill'))),
@@ -7963,9 +7978,9 @@ function adMapDraw(cv,ai){if(AMS&&cv.classList.contains('amcv')&&cv.closest('.ad
   if(ACT.on){try{const C=contourDraw(x,P,ai,W,H);cv.dataset.civ=C.iv}catch(e){console.error(e)}}
   x.restore();
   /* sub-areas */
-  x.save();x.setLineDash([7,6]);x.strokeStyle='rgba(255,255,255,.9)';x.lineWidth=2;const labs=[];for(const sb of subs().filter(q=>subOf(q)===ai&&q.c&&q.c.length>2)){x.beginPath();sb.c.forEach((q,i)=>{const [u,w]=P(q[0],q[1]);i?x.lineTo(u,w):x.moveTo(u,w)});x.closePath();if(isD&&ATLAS&&sb.id===ASUB){x.save();x.setLineDash([]);x.fillStyle='rgba(255,211,107,.22)';x.fill();x.strokeStyle='#ffd36b';x.lineWidth=4;x.shadowColor='#ffcc33';x.shadowBlur=12;x.stroke();x.restore()}else x.stroke();let cx=0,cy=0;sb.c.forEach(q=>{cx+=q[0];cy+=q[1]});labs.push([sb.name,...P(cx/sb.c.length,cy/sb.c.length)])}x.restore();
+  x.save();x.setLineDash([7,6]);x.strokeStyle='rgba(255,255,255,.9)';x.lineWidth=2;const labs=[];for(const sb of subs().filter(q=>subOf(q)===ai&&q.c&&q.c.length>2)){x.beginPath();sb.c.forEach((q,i)=>{const [u,w]=P(q[0],q[1]);i?x.lineTo(u,w):x.moveTo(u,w)});x.closePath();if(isD&&ATLAS&&sb.id===ASUB){x.save();x.setLineDash([]);x.fillStyle='rgba(255,211,107,.22)';x.fill();x.strokeStyle='#ffd36b';x.lineWidth=4;x.shadowColor='#ffcc33';x.shadowBlur=12;x.stroke();x.restore()}else x.stroke();const ce=polyCenter(sb.c);labs.push([sb.name,...P(ce[0],ce[1])])}x.restore();
   x.save();path();x.strokeStyle='#ffd93b';x.lineWidth=3.5;x.shadowColor='#ffcc33';x.shadowBlur=10;x.stroke();x.restore();
-  x.font='800 13px IBM Plex Sans,system-ui';x.textAlign='center';x.textBaseline='middle';for(const [t,u,w] of labs){const tw=x.measureText(t).width+16;x.fillStyle='rgba(8,14,28,.85)';x.strokeStyle='rgba(255,255,255,.7)';x.beginPath();x.roundRect?x.roundRect(u-tw/2,w-11,tw,22,11):x.rect(u-tw/2,w-11,tw,22);x.fill();x.stroke();x.fillStyle='#fff';x.fillText(t,u,w)}
+  x.font='800 13px IBM Plex Sans,system-ui';x.textAlign='center';x.textBaseline='middle';const RB2=[];for(let [t,u,w] of labs){const tw=x.measureText(t).width+16;{let ok=false;for(const dy of [0,26,-26,52,-52]){const b=[u-tw/2,w+dy-11,u+tw/2,w+dy+11];if(!lbHit(RB2,b)){w+=dy;RB2.push(b);ok=true;break}}if(!ok)continue}x.fillStyle='rgba(8,14,28,.85)';x.strokeStyle='rgba(255,255,255,.7)';x.beginPath();x.roundRect?x.roundRect(u-tw/2,w-11,tw,22,11):x.rect(u-tw/2,w-11,tw,22);x.fill();x.stroke();x.fillStyle='#fff';x.fillText(t,u,w)}
   /* scale bar */
   const want=W*0.22/s,p=Math.pow(10,Math.floor(Math.log10(want))),m=[1,2,2.5,5].map(f=>f*p).filter(v=>v<=want).pop()||p,len=m*s;if(isD&&ATLAS){try{const sb=ASUB?subs().find(q=>q.id===ASUB&&subOf(q)===ai):null;dDrawSurv(x,P,W,H,dSurvFor(ai,sb,false),a.c)}catch(e){}try{dDrawBM(x,P,W,H,true)}catch(e){}}const SX=isD?W/2+len/2+24:W,SY=isD?30:H;x.fillStyle='rgba(0,0,0,.45)';x.fillRect(SX-len-36,SY-28,len+26,20);for(let k=0;k<4;k++){x.fillStyle=k%2?'#fff':'#111';x.fillRect(SX-len-24+len*k/4,SY-16,len/4,5)}x.fillStyle='#fff';x.font='600 10px system-ui';x.textAlign='center';x.fillText('0',SX-len-24,SY-22);x.fillText(fmt(m)+' m',SX-24,SY-22)}
 
