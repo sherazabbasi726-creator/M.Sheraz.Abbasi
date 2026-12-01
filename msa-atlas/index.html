@@ -3376,8 +3376,9 @@ const EQ_CSS=`<style id="as2skin">
  --work:#3ecf8e;--idle:#ffd27a;--down:#ff5d5d;--maint:#b388ff;--off:#8e99a3;--move:#5cb8ff;--display:"Barlow Condensed","Arial Narrow",sans-serif;--body:"IBM Plex Sans",system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,monospace;--shadow:0 1px 2px rgba(0,0,0,.35),0 8px 22px rgba(0,0,0,.28);color-scheme:dark}
 body{background:#0e1113}
 </style><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">`;
-function rEq(){if(MSA){msaMach();return}const el=$('#p-eq');if(el.querySelector('iframe'))return;
-  const html=EQ_SRC.replace('<html>','<html data-theme="dark">').replace('</head>',EQ_CSS+'</head>');
+function eqMsa(s){if(!MSA)return s;return s.replace("const REPSEG=[['daily','Full report'],['cons','Consultant'],['perf','Performance'],['hire','Hire bill'],['shift','QR shifts']];","const REPSEG=[['daily','Full report'],['cons','Consultant']];").replace("${kp(Math.round(fuelT).toLocaleString('en-US'),'litres diesel today')}",'').replace("['fuel','Diesel / fuel'],",'')}
+function rEq(){const el=$('#p-eq');if(el.querySelector('iframe'))return;
+  const html=eqMsa(EQ_SRC).replace('<html>','<html data-theme="dark">').replace('</head>',EQ_CSS+'</head>');
   const fr=h('iframe',{id:'equipFrame',title:'Equipment',style:'flex:1;width:100%;height:100%;border:0;background:var(--bg,#0e1113)',srcdoc:html,onload:()=>eqSkin()});
   /* only the owner (signed in) enters equipment data – everyone else sees it view-only from the first moment */
   fr.onload=()=>{if(canEdit())return;try{fr.contentWindow.eval("if(!(typeof syncOn==='function'&&syncOn())){RO=true;document.documentElement.classList.add('ro');try{brand()}catch(e){}try{RENDER[curTab]()}catch(e){}}")}catch(e){}};
@@ -4042,7 +4043,7 @@ function despike(R){let C=R.slice();for(let pass=0;pass<6;pass++){let ch=false;c
 
 
 /* ============================== VERSION AND UPDATE ============================== */
-const APPV='14.2',APPD='22 Nov 2026';
+const APPV='14.3',APPD='22 Nov 2026';
 const cmpV=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d}return 0};
 async function doUpdate(){toast('Updating…');try{for(const k of await caches.keys())if(k.startsWith(MSA?'msa-':'as2-'))await caches.delete(k)}catch(e){}try{const r=await navigator.serviceWorker.getRegistration(MSA?'./':'./alomaier');if(r)await r.update()}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function checkUpdate(manual){if(location.protocol==='file:'&&!manual)return;if(!navigator.onLine){if(manual)toast('No internet – cannot check now');return}
