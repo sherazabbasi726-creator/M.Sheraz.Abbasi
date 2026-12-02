@@ -2644,7 +2644,7 @@ function valDraw(x,P,s){if(!VALS||(mapMode!=='need'&&mapMode!=='rem'&&mapMode!==
 const W2S=(e,n)=>{const c=$('#map'),dp=devicePixelRatio||1;return [(e-view.e)*view.s+c.width/dp/2,(view.n-n)*view.s+c.height/dp/2]};
 const S2W=(x,y)=>{const c=$('#map'),dp=devicePixelRatio||1;return [(x-c.width/dp/2)/view.s+view.e,view.n-(y-c.height/dp/2)/view.s]};
 function draw(){if(cur!=='map'||!ready||!view)return;const c=$('#map'),x=c.getContext('2d'),dp=devicePixelRatio||1;x.setTransform(dp,0,0,dp,0,0);x.fillStyle='#0b0e10';x.fillRect(0,0,c.width,c.height);if(satOn)satMap(x);
-  const L=layer(mapMode),[sx,sy]=W2S(B.e0-2*L.r,B.n1+2*L.r);x.imageSmoothingEnabled=!!L.sm||view.s*L.r<3;orthoDraw(x);x.globalAlpha=(satOn||(ORTHO&&ORTHO_ON))?satOp:1;if(x.globalAlpha>0.01&&LYRV.colour)x.drawImage(L.cv,sx,sy,L.cv.width*L.r*view.s,L.cv.height*L.r*view.s);x.globalAlpha=1;
+  const L=layer(mapMode),[sx,sy]=W2S(B.e0-2*L.r,B.n1+2*L.r);x.imageSmoothingEnabled=!!L.sm||view.s*L.r<3;orthoDraw(x);x.globalAlpha=(satOn||(ORTHO&&ORTHO_ON))?satOp:1;if(x.globalAlpha>0.01&&LYRV.colour)x.drawImage(L.cv,sx,sy,L.cv.width*L.r*view.s,L.cv.height*L.r*view.s);x.globalAlpha=1;try{planDraw(x)}catch(e){}
   const poly=(R,close=true)=>{x.beginPath();R.forEach((q,i)=>{const [a,b]=W2S(q[0],q[1]);i?x.lineTo(a,b):x.moveTo(a,b)});if(close)x.closePath()};
   x.lineWidth=1.6;if(LYRV.areas)K.areas.forEach((a,ai)=>{if(a.w)return;x.strokeStyle=areaCol(ai);x.globalAlpha=SEL&&SEL.t==='area'&&SEL.id===ai?1:0.75;x.lineWidth=SEL&&SEL.t==='area'&&SEL.id===ai?4:1.6;poly(a.c);x.stroke()});x.globalAlpha=1;x.lineWidth=1;
   const PC={1:'#ff9f43',2:'#54a0ff',3:'#c56cf0',4:'#1dd1a1'};x.lineWidth=2.2;if(LYRV.phases)for(const [i,rings] of Object.entries(K.phases||{}))for(const r of rings||[]){if(!r||r.length<3)continue;poly(r);x.strokeStyle=PC[i];x.stroke()}
@@ -4109,7 +4109,7 @@ function despike(R){let C=R.slice();for(let pass=0;pass<6;pass++){let ch=false;c
 
 
 /* ============================== VERSION AND UPDATE ============================== */
-const APPV='15.3',APPD='1 Dec 2026';
+const APPV='15.4',APPD='1 Dec 2026';
 const cmpV=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d}return 0};
 async function doUpdate(){toast('Updating…');try{for(const k of await caches.keys())if(k.startsWith(MSA?'msa-':'as2-'))await caches.delete(k)}catch(e){}try{const r=await navigator.serviceWorker.getRegistration(MSA?'./':'./alomaier');if(r)await r.update()}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function checkUpdate(manual){if(location.protocol==='file:'&&!manual)return;if(!navigator.onLine){if(manual)toast('No internet – cannot check now');return}
@@ -7748,10 +7748,10 @@ function heatSmooth(cv){const W=cv.width,H=cv.height,cx=cv.getContext('2d'),im=c
   cx.putImageData(im,0,0);const S=4,big=document.createElement('canvas');big.width=W*S;big.height=H*S;const bx=big.getContext('2d');bx.imageSmoothingEnabled=true;bx.imageSmoothingQuality='high';bx.drawImage(cv,0,0,W*S,H*S);return big}
 
 /* ---------- map layers on / off ---------- */
-const LYRV=Object.assign({areas:true,phases:true,labels:true,colour:true,ifc:false,svy:false,site:true,scale:true},lsGet('as2_lyrv',{}));
+const LYRV=Object.assign({areas:true,phases:true,labels:true,colour:true,ifc:false,svy:false,site:true,scale:true,plan:true},lsGet('as2_lyrv',{}));
 function lyrSet(k,v){LYRV[k]=v;lsSet('as2_lyrv',LYRV);draw()}
 function lyrPanel(){const box=$('#lyrPop');if(box){box.remove();return}
-  const L=[['colour','Colours / heatmap'],['areas','Area borders'],['phases','Phase borders'],['labels','Area names + points'],['ifc','IFC design points (zoom in)'],['site','Site boundary'],['scale','Scale bar']];
+  const L=[['colour','Colours / heatmap'],['areas','Area borders'],['phases','Phase borders'],['labels','Area names + points'],['ifc','IFC design points (zoom in)'],['site','Site boundary'],['plan','Site master plan (DXF)'],['scale','Scale bar']];
   const p=h('div',{id:'lyrPop',class:'lyrpop'},h('div',{style:'display:flex;justify-content:space-between;align-items:center;margin-bottom:6px'},h('b',{},'🗂 Map layers'),h('button',{class:'lnk',onclick:()=>p.remove()},'✕')),
     ...L.map(([k,t])=>h('label',{},h('input',{type:'checkbox',checked:LYRV[k],onchange:e=>lyrSet(k,e.target.checked)}),' ',t)));
   $('#mapBox').append(p)}
@@ -7889,7 +7889,7 @@ function legR0(){const el=$('#legR');if(!el)return;if(!WIDE()){el.replaceChildre
     box('Legend',[h('div',{class:'lgr'},h('i',{style:'background:#fff;border-radius:50%;width:9px;height:9px'}),'IFC design point'),h('div',{class:'lgr'},h('i',{style:'background:#ff3b3b;border-radius:50%;width:9px;height:9px'}),'Survey point'),line('Area boundary','2px solid #ffd43b'),line('Phase boundary','2px solid #54a0ff'),line('Site boundary','2px dashed #ffeb3b'),line('Wadi','3px solid #2a90cc')])].filter(Boolean))}
 
 /* ---------- layer bar above the map ---------- */
-function lyrBar(){const el=$('#lyrBar');if(!el)return;const L=[['ifc','IFC points'],['areas','Areas'],['phases','Phases'],['colour','Cut / fill'],['svy','Survey points'],['labels','Labels'],['scale','Scale']];
+function lyrBar(){const el=$('#lyrBar');if(!el)return;const L=[['ifc','IFC points'],['areas','Areas'],['phases','Phases'],['colour','Cut / fill'],['svy','Survey points'],['labels','Labels'],...(PLAN?[['plan','Master plan']]:[]),['scale','Scale']];
   el.replaceChildren(h('b',{class:'lbt'},'🗂 Map layers'),...L.map(([k,t])=>h('label',{class:LYRV[k]?'on':''},h('input',{type:'checkbox',checked:!!LYRV[k],onchange:e=>{lyrSet(k,e.target.checked);lyrBar()}}),t)))}
 /* surveyed ground points (red) when zoomed in */
 function svyDraw(x,P,s){if(!LYRV.svy||s<0.7)return;const c=$('#map'),dp=devicePixelRatio||1,W=c.width/dp,H=c.height/dp,[e0,n1]=S2W(-5,-5),[e1,n0]=S2W(W+5,H+5);let k=0;x.fillStyle='#ff3b3b';const r=Math.max(1.4,Math.min(3,s*0.5));
@@ -7937,7 +7937,7 @@ function expMenu(){const p=$('#expPop');if(p){p.remove();return}const box=h('div
 /* ---------- more items in the side menu (big screens) ---------- */
 const NAVX=[['⇄','Import center',()=>show('imp')],['📁','Project & area',()=>show('proj')],['🗃','Master data',()=>show('mdata')],['📐','Grading analysis',()=>show('grade')],['📦','Volumes & reports',()=>show('vol')],['◈','Surfaces (NGL / IFC)',()=>show('surf')],['🎯','BM & control points',()=>show('bm')],['🧱','Fill layers',()=>show('fill')],['📊','Layer Gantt',()=>show('gantt')],['📋','Survey register',()=>{svView='list';show('surv')}],['🗂','WIR register',()=>{svView='wir';show('surv')}],['🧱','Layer control',()=>{show('map');ASEL.tab='area';aselSave();setTimeout(atlasSide,80)}],['📅','Area progress',()=>ganttSheet()],['📏','RL audit',()=>rlAuditSheet()],['📰','Daily report',()=>dsSheet()],['⛰','Stockpile / waste',()=>show('pile')],['⬇','Reports & exports',()=>show('rep')],['⚙','Settings',()=>show('set')]];
 function moreMenu(){const ov=sheetOpen('All pages'),L=[['🏠','Dashboard',()=>show('today')],['🗺','Map',()=>show('map')],['✎','Surveys',()=>show('surv')],['◬','Design',()=>show('design')],['▥','Quantities',()=>show('qty')],['📄','Reports',()=>show('rep')],...(MSA?[['🚜','Machines',()=>show('eq')]]:[['🚜','Equipment',()=>show('eq')]])].concat(NAVX,[['🗂','Data & cloud sync',()=>show('data')]]);
-  L.unshift(['📁',LG?'Switch to Khuzam'+' 4':'Switch to Logistics Area',()=>prjGo(LG?'k4':'lg')]);if(LG&&canEdit())L.push(['🧭','Project setup (areas / IFC / NGL)',()=>lgSetup(LGB)]);if(ATLAS){if(canEdit())L.push(['👥','Team access'+(ACCN?' ('+ACCN+' waiting)':''),()=>accSheet()]);L.push([dvOn()?'📱':'🖥',dvOn()?'Phone layout':'Desktop layout (full Atlas screen)',dvToggle]);if(!MSA)L.push(['↩','Classic app (old look)',goClassic])}else L.push(['⭐','Survey Atlas (new look)',goAtlas]);ov.body.replaceChildren(h('div',{class:'mmg'},...L.map(([i,t,f])=>h('button',{class:'mmb',onclick:()=>{ov.close();f()}},h('span',{},i),t))))}
+  L.unshift(['📁',LG?'Switch to Khuzam'+' 4':'Switch to Logistics Area',()=>prjGo(LG?'k4':'lg')]);if(LG&&canEdit())L.push(['🧭','Project setup (areas / IFC / NGL)',()=>lgSetup(LGB)]);L.push(['🗺','Site master plan (DXF)',()=>sitePlanSheet()]);if(ATLAS){if(canEdit())L.push(['👥','Team access'+(ACCN?' ('+ACCN+' waiting)':''),()=>accSheet()]);L.push([dvOn()?'📱':'🖥',dvOn()?'Phone layout':'Desktop layout (full Atlas screen)',dvToggle]);if(!MSA)L.push(['↩','Classic app (old look)',goClassic])}else L.push(['⭐','Survey Atlas (new look)',goAtlas]);ov.body.replaceChildren(h('div',{class:'mmg'},...L.map(([i,t,f])=>h('button',{class:'mmb',onclick:()=>{ov.close();f()}},h('span',{},i),t))))}
 function adPages(){const L=[['🗺','Map',()=>show('map')],['✎','Surveys',()=>show('surv')],['◬','Design',()=>show('design')],['▥','Quantities',()=>show('qty')],['📄','Reports',()=>show('rep')],...(MSA?[['🚜','Machines',()=>show('eq')]]:[['🚜','Equipment',()=>show('eq')]])].concat(NAVX,[['☁','Data & sync',()=>show('data')]]);
   const C=['#2a6be0','#1f9d55','#d9a934','#c0392b','#7c3aed','#0e9aa7','#e67e22','#2c3e9e','#16a085','#b03a8a'];let open=lsGet('as2_pgo','1')!=='0';
   const grid=h('div',{class:'apg'},...L.map(([i,tx,f],k)=>h('button',{class:'apgb',onclick:f},h('span',{class:'apgi',style:'background:'+C[k%C.length]},i),h('span',{class:'apgt'},tx))));
@@ -9058,7 +9058,9 @@ async function lgSave(b){await dbPut('lgbase',b);let cloud='';if(canEdit()&&navi
 function lgSetup(cur){const old=$('#lgset');if(old)old.remove();const st={areas:cur?cur.areas.map(a=>({name:a.name,c:a.c,zone:a.zone})):null,ifc:null,ngl:null,keepIfc:!!cur,keepNgl:!!(cur&&cur.gn)};
   const ov=h('div',{id:'lgset'}),msg=h('div',{class:'lgmsg'}),cv=h('canvas',{width:600,height:360,class:'lgcv'});
   const say=t=>{msg.textContent=t};
-  const info={a:h('div',{class:'lgok'}),i:h('div',{class:'lgok'}),n:h('div',{class:'lgok'})};
+  const info={a:h('div',{class:'lgok'}),i:h('div',{class:'lgok'}),n:h('div',{class:'lgok'}),p:h('div',{class:'lgok'},'Not loaded (optional)')};
+  const pf=h('input',{type:'file',accept:'.dxf,.zip,.dwg',style:'display:none',onchange:async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const p=await planFile(f,say);if(!p)return;p.name=f.name;st.plan=p;info.p.textContent='✔ '+fmt(p.P.length)+' lines, '+p.L.length+' layers';info.p.style.color='#7ee2a8';say('Master plan read: '+fmt(p.P.length)+' lines');
+      if(!st.areas){const A=lgAreasFromDxf(await (async()=>/\.zip$/i.test(f.name)?await unzipFirst(await f.arrayBuffer(),/\.dxf$/i):await f.text())()).filter(a=>a.name&&/AREA|^\s*A?\s*-?\s*\d{1,3}\s*$/i.test(a.name)&&lgM2(a.c)>500);if(A.length){st.areas=A;say('Master plan read – and '+A.length+' named closed areas found in it (check them in the picture)');upd()}}}catch(err){say('Could not read it: '+(err.message||err))}}});
   const draw=()=>{const x=cv.getContext('2d'),W=cv.width,H=cv.height;x.fillStyle='#071634';x.fillRect(0,0,W,H);const P=[];if(st.areas)for(const a of st.areas)for(const q of a.c)P.push(q);
     const I=st.ifc?st.ifc:(st.keepIfc&&cur?{E:cur.e.map(v=>cur.E0+v/10),N:cur.n_.map(v=>cur.N0+v/10)}:null);if(I)for(let i=0;i<I.E.length;i+=Math.max(1,Math.floor(I.E.length/3000)))P.push([I.E[i],I.N[i]]);
     if(!P.length){x.fillStyle='#6f80a3';x.font='14px system-ui';x.textAlign='center';x.fillText('The areas and the design points will show here',W/2,H/2);return}
@@ -9085,7 +9087,7 @@ function lgSetup(cur){const old=$('#lgset');if(old)old.remove();const st={areas:
       if(!G&&st.keepNgl&&cur&&cur.g){const E=[],N=[],Z=[];for(let i=0;i<cur.g.length;i++)if(cur.g[i]>=0){E.push(cur.E0+cur.e[i]/10);N.push(cur.N0+cur.n_[i]/10);Z.push(cur.gz0+cur.g[i]/100)}G={E,N,Z}}
       const b=lgPack(st.areas,T,G);const inside=(()=>{let k=0;for(let i=0;i<T.E.length;i+=Math.max(1,Math.floor(T.E.length/2000)))if(b.areas.some(a=>inPoly(T.E[i],T.N[i],a.c)))k++;return k/Math.min(T.E.length,2000)})();
       if(inside<0.05&&!confirm('Almost none of the design points fall inside the main areas – are the files from the same place / coordinate system? Build anyway?')){go.disabled=false;say('Stopped – check the files.');return}
-      const c=await lgSave(b);say(c==='ok'?'Saved here and in the cloud – opening the project…':c==='fail'?'Saved on this device (the cloud did not answer – it will be sent from Settings later) – opening…':'Saved on this device – opening… (sign in as Eng. Sheraz to keep it in the cloud for the team)');
+      if(st.plan){try{await planSave(st.plan)}catch(_){}}const c=await lgSave(b);say(c==='ok'?'Saved here and in the cloud – opening the project…':c==='fail'?'Saved on this device (the cloud did not answer – it will be sent from Settings later) – opening…':'Saved on this device – opening… (sign in as Eng. Sheraz to keep it in the cloud for the team)');
       setTimeout(()=>location.reload(),900)}catch(err){go.disabled=false;say('Could not build: '+(err.message||err))}}},'✔ Build the project');
   const step=(n,t,sub,body,inf)=>h('div',{class:'lgstep'},h('div',{class:'lgn'},n),h('div',{class:'lgsb'},h('b',{},t),h('div',{class:'lgsub'},sub),body,inf));
   ov.append(h('div',{class:'lgbox'},
@@ -9094,6 +9096,7 @@ function lgSetup(cur){const old=$('#lgset');if(old)old.remove();const st={areas:
     step('1','Main areas (boundaries)','CSV / Excel rows: Area name, E, N (one row per corner, in order) · or AutoCAD DXF (closed polylines with the area name written inside) · or Google Earth KML',h('div',{class:'row',style:'gap:6px;flex-wrap:wrap'},h('button',{class:'btn sm',onclick:()=>af.click()},'📂 Choose the boundary file'),af),info.a),
     step('2','IFC design levels','Point, E, N, Design RL – CSV / TXT / Excel / LandXML (same as the Khuzam'+' 4 IFC file)',pts('ifc','design'),info.i),
     step('3','NGL (natural ground)','Point, E, N, NGL RL – CSV / TXT / Excel / LandXML',pts('ngl','NGL'),info.n),
+    step('4','Site master plan (optional)','AutoCAD DXF of the whole site (or a .zip of it) – drawn under the map. You can also add it later from the ⋯ menu.',h('div',{class:'row',style:'gap:6px;flex-wrap:wrap'},h('button',{class:'btn sm',onclick:()=>pf.click()},'📂 Choose the DXF'),pf),info.p),
     cv,msg,h('div',{class:'row',style:'gap:8px;flex-wrap:wrap;justify-content:flex-end'},cur?h('button',{class:'btn',onclick:()=>ov.remove()},'Cancel'):h('button',{class:'btn',onclick:()=>prjGo('k4')},'↩ Back to Khuzam'+' 4'),go)));
   if(!$('#lgcss'))document.head.append(h('style',{id:'lgcss'},`#lgset{position:fixed;inset:0;z-index:9999;overflow:auto;background:radial-gradient(120% 80% at 50% 0%,#12306b,#06122b 70%);color:#fff;font-family:IBM Plex Sans,system-ui,sans-serif;padding:18px;box-sizing:border-box}
 #lgset .lgbox{max-width:760px;margin:0 auto;border:1.5px solid rgba(217,169,52,.75);border-radius:18px;padding:18px;background:rgba(3,10,26,.6);box-shadow:0 0 22px rgba(217,169,52,.2);display:flex;flex-direction:column;gap:12px}
@@ -9104,10 +9107,74 @@ function lgSetup(cur){const old=$('#lgset');if(old)old.remove();const st={areas:
 #lgset .lgcv{width:100%;height:auto;border-radius:12px;border:1px solid rgba(255,211,107,.3)}#lgset .lgmsg{min-height:18px;color:#ffd36b;font-size:13px}#lgset .lgbig{font-size:15px;padding:10px 18px}#lgset .lgbig:disabled{opacity:.45}`));
   document.body.append(ov);upd()}
 
+/* ============================== site master plan (AutoCAD DXF) under the map ==============================
+   Loaded once per project, kept on the phone and in the cloud; drawn as thin lines behind the areas. */
+let PLAN=null,PLANP=null;const PLANOFF=new Set(lsGet('as2_planoff',[]));
+const ACI={1:'#ff5a5a',2:'#ffe14d',3:'#5ee07a',4:'#5fe3ff',5:'#5c8dff',6:'#ff6bff',7:'#e6edf5',8:'#9aa4ae',9:'#c8ced4',30:'#ff9f43',40:'#ffb020',140:'#5fb8ff',150:'#4c9aff',250:'#6b7680',251:'#7d8791',252:'#8f99a3',253:'#a1abb5',254:'#c3cbd3'};
+const aciCol=c=>ACI[Math.abs(c)]||'#b8c4d0';
+function planParse(text,say){const L=text.split(/\r?\n/),n=L.length>>1,code=new Array(n),val=new Array(n);for(let k=0;k<n;k++){code[k]=L[2*k].trim();val[k]=L[2*k+1]}
+  const lay=new Map(),layCol={};let sec='',k=0;
+  /* layers table: colours */
+  const ents=[],blocks=new Map();let curBlk=null;
+  const readEnt=()=>{const t=val[k].trim(),o={t,g:{},v:[]};k++;let x=null,b=null;
+    while(k<n&&code[k]!=='0'){const c=code[k],v=val[k];if(c==='10'){x=+v}else if(c==='20'){if(x!=null){o.v.push([x,+v]);x=null}}else if(c==='42'&&o.v.length)o.v[o.v.length-1][2]=+v;else if(o.g[c]==null)o.g[c]=v;else if(c==='1'||c==='3')o.g[c]+=v;k++}
+    if(t==='POLYLINE'){o.v=[];while(k<n&&!(code[k]==='0'&&val[k].trim()==='SEQEND')){if(code[k]==='0'&&val[k].trim()==='VERTEX'){k++;let vx=null,vy=null;while(k<n&&code[k]!=='0'){if(code[k]==='10')vx=+val[k];if(code[k]==='20')vy=+val[k];k++}if(vx!=null&&vy!=null)o.v.push([vx,vy])}else k++}if(k<n)k++}
+    return o};
+  while(k<n){const c=code[k],v=val[k].trim();
+    if(c==='0'&&v==='SECTION'){sec=(val[k+1]||'').trim();k+=2;continue}
+    if(c==='0'&&v==='ENDSEC'){sec='';k++;continue}
+    if(sec==='TABLES'&&c==='0'&&v==='LAYER'){k++;let nm='',col=7;while(k<n&&code[k]!=='0'){if(code[k]==='2')nm=val[k].trim();if(code[k]==='62')col=+val[k];k++}if(nm)layCol[nm]=col;continue}
+    if(sec==='BLOCKS'&&c==='0'&&v==='BLOCK'){k++;let nm='',bx=0,by=0;while(k<n&&code[k]!=='0'){if(code[k]==='2')nm=val[k].trim();if(code[k]==='10')bx=+val[k];if(code[k]==='20')by=+val[k];k++}curBlk={nm,bx,by,e:[]};continue}
+    if(sec==='BLOCKS'&&c==='0'&&v==='ENDBLK'){if(curBlk&&curBlk.nm)blocks.set(curBlk.nm,curBlk);curBlk=null;k++;continue}
+    if((sec==='ENTITIES'||(sec==='BLOCKS'&&curBlk))&&c==='0'){const o=readEnt();(sec==='ENTITIES'?ents:curBlk.e).push(o);continue}
+    k++}
+  /* geometry: every entity becomes polylines [layer, closed, [[e,n]…]] and texts */
+  const P=[],T=[];const arcPts=(cx,cy,r,a0,a1)=>{if(a1<a0)a1+=360;const st=Math.max(6,Math.min(72,Math.ceil((a1-a0)/6))),o=[];for(let i=0;i<=st;i++){const a=(a0+(a1-a0)*i/st)*Math.PI/180;o.push([cx+r*Math.cos(a),cy+r*Math.sin(a)])}return o};
+  const bulge=(v,cl)=>{const o=[];const m=v.length;for(let i=0;i<m;i++){const p=v[i];o.push([p[0],p[1]]);const q=v[(i+1)%m];if(!p[2]||(!cl&&i===m-1))continue;const b=p[2],d=Math.hypot(q[0]-p[0],q[1]-p[1]);if(d<1e-9)continue;const th=4*Math.atan(b),r=d/(2*Math.sin(th/2)),mx=(p[0]+q[0])/2,my=(p[1]+q[1])/2,h2=r*Math.cos(th/2),ux=-(q[1]-p[1])/d,uy=(q[0]-p[0])/d,cx=mx+ux*h2*(b>0?1:-1)*(r<0?-1:1),cy=my+uy*h2*(b>0?1:-1)*(r<0?-1:1);
+      const a0=Math.atan2(p[1]-cy,p[0]-cx),a1=Math.atan2(q[1]-cy,q[0]-cx);let da=a1-a0;if(b>0&&da<0)da+=2*Math.PI;if(b<0&&da>0)da-=2*Math.PI;const st=Math.max(4,Math.min(40,Math.ceil(Math.abs(da)/0.1))),R=Math.abs(r);for(let s=1;s<st;s++){const a=a0+da*s/st;o.push([cx+R*Math.cos(a),cy+R*Math.sin(a)])}}return o};
+  const emit=(o,tf,lay0,depth)=>{const g=o.g;if(o.v.length&&o.t!=='LWPOLYLINE'&&o.t!=='POLYLINE'&&o.t!=='SPLINE'){g['10']=o.v[0][0];g['20']=o.v[0][1]}let ly=g['8']||lay0||'0';if(ly==='0'&&lay0)ly=lay0;const X=tf?(q=>tf(q)):(q=>q);
+    switch(o.t){case 'LINE':{const a=[+g['10'],+g['20']],b=[+g['11'],+g['21']];if(isFinite(a[0])&&isFinite(b[0]))P.push([ly,0,[X(a),X(b)]]);break}
+      case 'LWPOLYLINE':case 'POLYLINE':{const cl=(+g['70']||0)&1;const v=o.v.some(p=>p[2])?bulge(o.v,cl):o.v;if(v.length>1)P.push([ly,cl,v.map(X)]);break}
+      case 'SPLINE':{if(o.v.length>1)P.push([ly,0,o.v.map(X)]);break}
+      case 'CIRCLE':{const r=+g['40'];if(r>0)P.push([ly,1,arcPts(+g['10'],+g['20'],r,0,360).slice(0,-1).map(X)]);break}
+      case 'ARC':{const r=+g['40'];if(r>0)P.push([ly,0,arcPts(+g['10'],+g['20'],r,+g['50']||0,+g['51']||360).map(X)]);break}
+      case 'TEXT':case 'MTEXT':{let s=String(g['1']||'').replace(/\\P/g,' ').replace(/\\[A-Za-z][^;\\]*;/g,'').replace(/[{}]/g,'').replace(/%%[cdp]/gi,'').trim();if(!s)break;const q=X([+g['10'],+g['20']]);const h=(+g['40']||1)*(tf&&tf.sc||1);if(isFinite(q[0]))T.push([ly,q[0],q[1],h,(+g['50']||0)+(tf&&tf.rot||0),s.slice(0,60)]);break}
+      case 'INSERT':{if(depth>3)break;const B=blocks.get(String(g['2']||'').trim());if(!B||!B.e.length)break;const sx=+g['41']||1,sy=+g['42']||1,rot=(+g['50']||0)*Math.PI/180,ix=+g['10'],iy=+g['20'],cs=Math.cos(rot),sn=Math.sin(rot);
+        const t2=q=>{const x0=(q[0]-B.bx)*sx,y0=(q[1]-B.by)*sy;return X([ix+x0*cs-y0*sn,iy+x0*sn+y0*cs])};t2.sc=Math.abs(sx)*(tf&&tf.sc||1);t2.rot=(+g['50']||0)+(tf&&tf.rot||0);for(const e of B.e)emit(e,t2,ly,depth+1);break}}};
+  for(const o of ents)emit(o,null,null,0);
+  /* keep what sits in site coordinates (UTM 38N) */
+  const inU=q=>q[0]>2e5&&q[0]<9e5&&q[1]>2.4e6&&q[1]<3.4e6;const P2=P.filter(p=>p[2].every(q=>isFinite(q[0])&&isFinite(q[1]))&&inU(p[2][0])),T2=T.filter(t=>inU([t[1],t[2]]));
+  if(!P2.length)return {err:P.length?'The drawing is not in site coordinates (UTM 38N, E ~ 600 000, N ~ 2 700 000) – it cannot be placed on the map. Use the drawing in world/site coordinates.':'No lines found in this DXF.'};
+  let e0=1e12,n0=1e12,e1=-1e12,n1=-1e12;for(const p of P2)for(const q of p[2]){if(q[0]<e0)e0=q[0];if(q[0]>e1)e1=q[0];if(q[1]<n0)n0=q[1];if(q[1]>n1)n1=q[1]}
+  const E0=Math.floor(e0),N0=Math.floor(n0),LN=[...new Set(P2.map(p=>p[0]).concat(T2.map(t=>t[0])))],li=new Map(LN.map((x,i)=>[x,i]));
+  const pk=v=>{const o=[];let pe=0,pn=0;for(const q of v){const a=Math.round((q[0]-E0)*10),b=Math.round((q[1]-N0)*10);if(o.length&&a===pe&&b===pn)continue;o.push(a,b);pe=a;pn=b}return o};
+  return {v:1,t:new Date().toISOString(),E0,N0,bb:[e0,n0,e1,n1],L:LN,C:LN.map(x=>layCol[x]==null?7:layCol[x]),P:P2.map(p=>[li.get(p[0]),p[1],pk(p[2])]).filter(p=>p[2].length>=4),T:T2.map(t=>[li.get(t[0]),Math.round((t[1]-E0)*10),Math.round((t[2]-N0)*10),+t[3].toFixed(2),Math.round(t[4]),t[5]]),nb:blocks.size}}
+function planBuild(){PLANP=null;if(!PLAN)return;const byC=new Map();for(const p of PLAN.P){const L=PLAN.L[p[0]];if(PLANOFF.has(L))continue;const col=aciCol(PLAN.C[p[0]]);let path=byC.get(col);if(!path)byC.set(col,path=new Path2D());const v=p[2];path.moveTo(v[0]/10,v[1]/10);for(let i=2;i<v.length;i+=2)path.lineTo(v[i]/10,v[i+1]/10);if(p[1])path.closePath()}PLANP=byC}
+function planDraw(x){if(!PLAN||!LYRV.plan)return;if(!PLANP)planBuild();const c=$('#map'),dp=devicePixelRatio||1,s=view.s,cw=c.width/dp,ch=c.height/dp;
+  x.save();x.setTransform(dp*s,0,0,-dp*s,dp*((PLAN.E0-view.e)*s+cw/2),dp*((view.n-PLAN.N0)*s+ch/2));x.lineWidth=(s>0.8?1.1:0.8)/s;x.globalAlpha=0.6;for(const [col,path] of PLANP){x.strokeStyle=col;x.stroke(path)}x.restore();
+  if(s>0.7&&PLAN.T.length){const [e0,n1]=S2W(-20,-20),[e1,n0]=S2W(cw+20,ch+20);x.save();x.textAlign='left';x.textBaseline='alphabetic';x.fillStyle='rgba(225,232,240,.75)';let k=0;
+    for(const t of PLAN.T){if(PLANOFF.has(PLAN.L[t[0]]))continue;const e=PLAN.E0+t[1]/10,n=PLAN.N0+t[2]/10;if(e<e0||e>e1||n<n0||n>n1)continue;const px=t[3]*s;if(px<6)continue;if(++k>1500)break;const [u,w]=W2S(e,n);x.save();x.translate(u,w);if(t[4])x.rotate(-t[4]*Math.PI/180);x.font='500 '+Math.min(40,px).toFixed(1)+'px IBM Plex Sans,system-ui';x.fillText(t[5],0,0);x.restore()}x.restore()}}
+async function planLoad(){try{if(!idb)await dbOpen();let p=await dbGet('siteplan');if(navigator.onLine){try{const m=await fetch(DBU+ROOT+'/planmeta.json',{cache:'no-store'}).then(r=>r.ok?r.json():null);
+    if(m===null&&p&&p.cloudGone){}else if(m&&m.t&&(!p||m.t>p.t)){const np=await fetch(DBU+ROOT+'/plan.json',{cache:'no-store'}).then(r=>r.ok?r.json():null);if(np&&np.P){p=np;await dbPut('siteplan',p)}}}catch(e){}}
+  PLAN=p&&p.P?p:null;PLANP=null;try{draw()}catch(e){}}catch(e){}}
+async function planSave(p){await dbPut('siteplan',p);PLAN=p;PLANP=null;let cl='';if(canEdit()&&navigator.onLine){try{await fb('plan','PUT',p);await fb('planmeta','PUT',{t:p.t,n:p.P.length});cl='ok'}catch(e){cl='fail'}}try{draw()}catch(e){}return cl}
+async function planFile(f,say){say('Reading '+f.name+'…');let t;if(/\.zip$/i.test(f.name)){t=await unzipFirst(await f.arrayBuffer(),/\.dxf$/i)}else if(/\.dwg$/i.test(f.name)){say('A DWG cannot be read here – in AutoCAD use SAVEAS → “AutoCAD 2018 DXF”, then load the .dxf (or a .zip of it).');return null}else t=await f.text();
+  if(!/SECTION/.test(t.slice(0,20000))){say('This is not a DXF text file (save it as DXF, not as a binary DXF).');return null}await new Promise(r=>setTimeout(r,30));const p=planParse(t,say);if(p.err){say(p.err);return null}return p}
+function sitePlanSheet(){const ov=sheetOpen('Site master plan (AutoCAD DXF)'),c=ov.body,msg=h('div',{class:'mut',style:'min-height:18px;color:#ffd36b;margin:6px 0'}),say=t=>{msg.textContent=t};
+  const fi=h('input',{type:'file',accept:'.dxf,.zip,.dwg',style:'display:none',onchange:async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const p=await planFile(f,say);if(!p)return;p.name=f.name;say('Saving '+fmt(p.P.length)+' lines…');const cl=await planSave(p);say('✔ '+fmt(p.P.length)+' lines, '+fmt(p.T.length)+' texts, '+p.L.length+' layers'+(cl==='ok'?' – saved here and in the cloud':cl==='fail'?' – saved here (cloud did not answer)':' – saved on this device'));paint()}catch(err){say('Could not read it: '+(err.message||err))}}});
+  const body=h('div');const paint=()=>{body.innerHTML='';if(!PLAN){body.append(h('div',{class:'mut'},'No master plan yet.'));return}
+    body.append(h('div',{style:'margin:6px 0'},h('b',{},PLAN.name||'Site plan'),' · ',fmt(PLAN.P.length)+' lines · '+fmt(PLAN.T.length)+' texts · loaded '+String(PLAN.t||'').slice(0,10)),
+      h('div',{class:'row',style:'gap:6px;flex-wrap:wrap;margin:6px 0'},h('label',{class:'row',style:'gap:6px'},h('input',{type:'checkbox',checked:!!LYRV.plan,style:'width:auto',onchange:e=>{lyrSet('plan',e.target.checked);try{lyrBar()}catch(_){}}}),'Show it on the map'),
+        h('button',{class:'btn sm',onclick:()=>{ov.close();const b=PLAN.bb;fitBox(b[0],b[2],b[1],b[3]);show('map')}},'🗺 Show the whole plan'),canEdit()?h('button',{class:'btn sm',onclick:async()=>{if(!confirm('Remove the master plan from this project?'))return;await dbPut('siteplan',null);PLAN=null;PLANP=null;try{await fb('plan','DELETE');await fb('planmeta','DELETE')}catch(_){}paint();try{draw()}catch(_){}}},'🗑 Remove'):null),
+      h('div',{class:'mut',style:'font-size:12px;margin:8px 0 4px'},'Layers – untick what you do not want to see (dimensions, hatching, text…)'),
+      h('div',{style:'max-height:40vh;overflow:auto;columns:2;column-gap:14px'},...PLAN.L.map((L,i)=>h('label',{class:'row',style:'gap:6px;font-size:12.5px;break-inside:avoid'},h('input',{type:'checkbox',style:'width:auto',checked:!PLANOFF.has(L),onchange:e=>{e.target.checked?PLANOFF.delete(L):PLANOFF.add(L);lsSet('as2_planoff',[...PLANOFF]);PLANP=null;try{draw()}catch(_){}}}),h('i',{style:'width:10px;height:10px;border-radius:2px;background:'+aciCol(PLAN.C[i])}),L))))};
+  c.append(h('div',{class:'mut',style:'font-size:13px'},'Load the AutoCAD master plan of '+PRJ_NAME+' once – it is drawn as thin lines under the areas on the map, on every phone of the team. Save it from AutoCAD as DXF (SAVEAS → AutoCAD 2018 DXF); a .zip of the DXF also works. The drawing must be in site coordinates (UTM 38N).'),
+    canEdit()?h('div',{class:'row',style:'gap:8px;margin:10px 0'},h('button',{class:'btn pri',onclick:()=>fi.click()},PLAN?'📂 Replace the master plan':'📂 Load the master plan (DXF)'),fi):h('div',{class:'mut',style:'margin:8px 0'},'Sign in as Eng. Sheraz to load or change it.'),msg,body);paint()}
+
 async function boot(){if(LG&&!(await lgBoot()))return;navBuild();M=Object.assign(defMeta(),lsGet(MK,{}));if(!canEdit()){const v=lsGet('as2-view',null);if(v){M=Object.assign(defMeta(),v);RO=true;document.documentElement.classList.add('ro')}}cloudBadge();visGate();$('#hMore').onclick=()=>moreMenu();try{navExtra();hdrExtra()}catch(e){console.error(e)}atlasFrame();mapEvents();show(cur);
   await new Promise(r=>setTimeout(r,20));B0=buildBase();B=B0;await dbOpen();for(const s of M.surveys){await ptsOf(s.id);if(RO&&!nPts(PTS[s.id])){const c=await dbGet('cpts:'+s.id);if(c)PTS[s.id]=c}}
   if(RO)for(const x of M.designs.concat(M.ngl,M.surf||[])){if(!nPts(await ptsOf(x.id))){const c=await dbGet('cpts:'+x.id);if(c)PTS[x.id]=c}}
-  await rebuild();render();setTimeout(handleHash,300);AUD0=audSnap();consultApply();setTimeout(()=>ckCheck().then(()=>consLoad()).then(()=>{try{attnFill()}catch(e){}if(cur==='surv')render()}),2500);setTimeout(liveStart,1200);if(canEdit())setTimeout(()=>loadVisits().then(L=>{VISL=L;attnFill()}).catch(()=>{}),4000);teamCheck().then(()=>{if(isSurveyor())mySubs(true)});if(canEdit())setTimeout(()=>loadSubs().then(()=>{attnFill();if(cur==='today')render()}),3000);setTimeout(()=>autoSnap().catch(()=>{}),25000);orthoLoad().then(o=>{if(o&&cur==='map')draw()});setTimeout(async()=>{try{await cloudSync()}catch(e){}autoSubOnce()},800);setInterval(cloudPoll,60000);document.addEventListener('visibilitychange',cloudPoll)}
+  await rebuild();render();setTimeout(handleHash,300);setTimeout(planLoad,800);AUD0=audSnap();consultApply();setTimeout(()=>ckCheck().then(()=>consLoad()).then(()=>{try{attnFill()}catch(e){}if(cur==='surv')render()}),2500);setTimeout(liveStart,1200);if(canEdit())setTimeout(()=>loadVisits().then(L=>{VISL=L;attnFill()}).catch(()=>{}),4000);teamCheck().then(()=>{if(isSurveyor())mySubs(true)});if(canEdit())setTimeout(()=>loadSubs().then(()=>{attnFill();if(cur==='today')render()}),3000);setTimeout(()=>autoSnap().catch(()=>{}),25000);orthoLoad().then(o=>{if(o&&cur==='map')draw()});setTimeout(async()=>{try{await cloudSync()}catch(e){}autoSubOnce()},800);setInterval(cloudPoll,60000);document.addEventListener('visibilitychange',cloudPoll)}
 boot();
 </script>
 </body>
