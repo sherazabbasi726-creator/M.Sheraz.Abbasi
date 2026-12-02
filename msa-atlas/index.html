@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <script>var BUILD_FOR='k4';(function(){var p=location.pathname,inLg=/msa-logistics/i.test(p),inK4=/msa-atlas/i.test(p);if((BUILD_FOR==='lg'&&inK4)||(BUILD_FOR==='k4'&&inLg)){var right=BUILD_FOR==='lg'?'msa-logistics':'msa-atlas',here=inLg?'msa-logistics':'msa-atlas';document.write('<div style="font-family:system-ui,sans-serif;max-width:520px;margin:12vh auto;padding:22px;border:2px solid #d9a934;border-radius:16px;background:#071634;color:#fff;text-align:center"><h2 style="color:#ffd36b;margin:0 0 10px">Wrong folder on GitHub</h2><p style="line-height:1.6">This file is the <b>'+(BUILD_FOR==='lg'?'Logistics Area':'Khuzam 4')+'</b> app, but it was uploaded into the <b>'+here+'</b> folder.<br>Please upload it into the <b>'+right+'</b> folder, and upload the other zip into <b>'+here+'</b>.</p><p style="color:#a9b8d6;font-size:13px">Your data is safe – nothing was changed.</p></div>');window.stop&&window.stop();throw new Error('wrong folder')}})()</script>
-<script>(function(){if(!/msa-logistics/i.test(location.pathname))return;var P=Storage.prototype,g=P.getItem,st=P.setItem,rm=P.removeItem,m=function(k){k=String(k);return (/^(as2|msa)[-_]/.test(k)&&!/^as2_acc/.test(k))?'lg:'+k:k};P.getItem=function(k){return g.call(this,m(k))};P.setItem=function(k,v){return st.call(this,m(k),v)};P.removeItem=function(k){return rm.call(this,m(k))}})()</script>
+<script>(function(){if(!/msa-logistics/i.test(location.pathname))return;var P=Storage.prototype,g=P.getItem,st=P.setItem,rm=P.removeItem,m=function(k){k=String(k);return (/^(as2|msa|sheraz)[-_]/.test(k)&&!/^as2_acc/.test(k))?'lg:'+k:k};P.getItem=function(k){return g.call(this,m(k))};P.setItem=function(k,v){return st.call(this,m(k),v)};P.removeItem=function(k){return rm.call(this,m(k))}})()</script>
 <script>(function(){try{if(!/atlas|logistics/i.test(location.pathname))return;var v=localStorage.getItem('as2_dvb');v=v&&JSON.parse(v);var w=Math.min(screen.width||0,screen.height||0),big=w>=560||(screen.width||0)>(screen.height||0)||(window.innerWidth||0)>=700;var on=v==='1'?true:v==='0'?false:big;if(on)document.querySelector('meta[name=viewport]').setAttribute('content','width=1600,viewport-fit=cover')}catch(e){}})()</script>
 <script>var MSA=/msa-(atlas|logistics)/i.test(location.pathname),LG=/msa-logistics/i.test(location.pathname);</script>
 <script>/* QRCode for JavaScript – (c) 2009 Kazuhiko Arase – MIT license (vendored from qrcode-terminal) */
@@ -2203,7 +2203,7 @@ const MS={m:null,logs:{},day:today(),view:lsGet('msa_mview','board'),grp:lsGet('
 /* the old equipment app's data (same phone, or its shared cloud copy) shows here too */
 const EQTMAP=[[/excav|backhoe/i,'exc'],[/dozer/i,'dozer'],[/grader/i,'grader'],[/roller|compactor/i,'roller'],[/loader|shovel/i,'loader'],[/dump|truck|dumper|trailer/i,'truck'],[/tanker|water/i,'water']];
 async function eqOldLoad(){let A=null,B=null;try{const r=localStorage.getItem('sheraz-equipment-v1');if(r){const o=JSON.parse(r);if(o&&Array.isArray(o.equip)&&!o.sample)A=o}}catch(e){}
-  if(navigator.onLine){try{const o=await arTO(fetch(DBU+'eq_site.json',{cache:'no-store'}).then(r=>r.ok?r.json():null),5000);if(o&&Array.isArray(o.equip)&&o.equip.length)B=o}catch(e){}}
+  if(navigator.onLine){try{const o=await arTO(fetch(DBU+(LG?'as2/lg/':'')+'eq_site.json',{cache:'no-store'}).then(r=>r.ok?r.json():null),5000);if(o&&Array.isArray(o.equip)&&o.equip.length)B=o}catch(e){}}
   if(!A&&!B){try{const r=localStorage.getItem('sheraz-eq-view');if(r){const o=JSON.parse(r);if(o&&Array.isArray(o.equip))B=o}}catch(e){}}
   const mx=o=>o?Math.max(0,...['equip','places','logs'].flatMap(k=>(o[k]||[]).map(x=>+x.upd||0))):0;const S_=mx(A)>=mx(B)?(A||B):B;if(!S_)return null;
   let AL=[];try{AL=eqAreaList()}catch(e){}const nk_=k=>{const m=String(k||'').toUpperCase().match(/^([A-Z]*)0*(\d+)$/);return m?m[1]+(+m[2]):String(k||'').toUpperCase()};const aName=k=>{if(!k)return '';const a=AL.find(x=>x.k===k)||AL.find(x=>nk_(x.k)===nk_(k));return a?String(a.name).toUpperCase():String(k)};const fName=id=>((S_.fore||[]).find(f=>f.id===id)||{}).name||'';
@@ -3422,7 +3422,14 @@ const EQ_CSS=`<style id="as2skin">
  --work:#3ecf8e;--idle:#ffd27a;--down:#ff5d5d;--maint:#b388ff;--off:#8e99a3;--move:#5cb8ff;--display:"Barlow Condensed","Arial Narrow",sans-serif;--body:"IBM Plex Sans",system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,monospace;--shadow:0 1px 2px rgba(0,0,0,.35),0 8px 22px rgba(0,0,0,.28);color-scheme:dark}
 body{background:#0e1113}
 </style><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">`;
-function eqMsa(s){if(!MSA)return s;return s.replace("const REPSEG=[['daily','Full report'],['cons','Consultant'],['perf','Performance'],['hire','Hire bill'],['shift','QR shifts']];","const REPSEG=[['daily','Full report'],['cons','Consultant']];").replace("${kp(Math.round(fuelT).toLocaleString('en-US'),'litres diesel today')}",'').replace("['fuel','Diesel / fuel'],",'')}
+function eqLg(s){if(!LG)return s;const rep=(a,b)=>{s=s.split(a).join(b)};
+  const patch="<script>(function(){var P=Storage.prototype,g=P.getItem,st=P.setItem,rm=P.removeItem,m=function(k){k=String(k);return /^sheraz-/.test(k)?'lg:'+k:k};P.getItem=function(k){return g.call(this,m(k))};P.setItem=function(k,v){return st.call(this,m(k),v)};P.removeItem=function(k){return rm.call(this,m(k))}})()<\/script>";
+  s=s.replace('<head>','<head>'+patch);
+  rep("indexedDB.open('sheraz-eq-photos'","indexedDB.open('sheraz-eq-photos-lg'");rep("SITE()+'eq_site.json'","SITE()+'as2/lg/eq_site.json'");
+  rep("const SITES=[['K4','Khuzam-4'],['K3','Khuzam-3'],['LOG','Logistic Area']];","const SITES=[['LOG','Logistics Area']];");rep("const siteOf=x=>(x&&x.site)||'K4';","const siteOf=x=>(x&&x.site)||'LOG';");rep("k===(cur||'K4')","k===(cur||'LOG')");
+  rep("return 'Khuzam-4'+(ph?","return 'Logistics Area'+(ph?");rep("'EQUIPMENT FOR CONTRACTOR IN SITE KHUZAM"+" 4'","'EQUIPMENT FOR CONTRACTOR IN SITE LOGISTICS AREA'");rep("Project : Khuzam"+" 4 - Enabling Work","Project : Logistics Area - Earthworks");rep("KHUZAM"+" 4 PROGRESS","LOGISTICS AREA PROGRESS");
+  return s}
+function eqMsa(s){if(!MSA)return s;s=eqLg(s);return s.replace("const REPSEG=[['daily','Full report'],['cons','Consultant'],['perf','Performance'],['hire','Hire bill'],['shift','QR shifts']];","const REPSEG=[['daily','Full report'],['cons','Consultant']];").replace("${kp(Math.round(fuelT).toLocaleString('en-US'),'litres diesel today')}",'').replace("['fuel','Diesel / fuel'],",'')}
 function rEq(){const el=$('#p-eq');if(el.querySelector('iframe'))return;
   const html=eqMsa(EQ_SRC).replace('<html>','<html data-theme="dark">').replace('</head>',EQ_CSS+'</head>');
   const fr=h('iframe',{id:'equipFrame',title:'Equipment',style:'flex:1;width:100%;height:100%;border:0;background:var(--bg,#0e1113)',srcdoc:html,onload:()=>eqSkin()});
@@ -4110,7 +4117,7 @@ function despike(R){let C=R.slice();for(let pass=0;pass<6;pass++){let ch=false;c
 
 
 /* ============================== VERSION AND UPDATE ============================== */
-const APPV='15.8',APPD='1 Dec 2026';
+const APPV='15.9',APPD='1 Dec 2026';
 const cmpV=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d}return 0};
 async function doUpdate(){toast('Updating…');try{for(const k of await caches.keys())if(k.startsWith(MSA?'msa-':'as2-'))await caches.delete(k)}catch(e){}try{const r=await navigator.serviceWorker.getRegistration(MSA?'./':'./alomaier');if(r)await r.update()}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function checkUpdate(manual){if(location.protocol==='file:'&&!manual)return;if(!navigator.onLine){if(manual)toast('No internet – cannot check now');return}
@@ -6628,7 +6635,7 @@ const zoneNo=t=>{const m=String(t||'').match(/z(?:one)?\s*0*(\d+)/i);return m?+m
 async function eqData(){let loc=null,cl=null;
   try{const r=localStorage.getItem('sheraz-equipment-v1');if(r){const o=JSON.parse(r);if(o&&Array.isArray(o.equip)&&o.equip.length)loc=o}}catch(e){}
   if(!loc||!canEdit()){try{const v=localStorage.getItem('sheraz-eq-view');if(v){const o=JSON.parse(v);if(o&&Array.isArray(o.equip)&&o.equip.length)cl=o}}catch(e){}
-    if(navigator.onLine&&location.protocol!=='file:'){try{const r=await fetch(DBU.replace(/\/?$/,'/')+'eq_site.json',{cache:'no-store'});if(r.ok){const j=await r.json();if(j&&Array.isArray(j.equip)&&j.equip.length)cl=j}}catch(e){}}}
+    if(navigator.onLine&&location.protocol!=='file:'){try{const r=await fetch(DBU.replace(/\/?$/,'/')+(LG?'as2/lg/':'')+'eq_site.json',{cache:'no-store'});if(r.ok){const j=await r.json();if(j&&Array.isArray(j.equip)&&j.equip.length)cl=j}}catch(e){}}}
   const o=(canEdit()&&loc)||cl||loc;if(!o)return null;o.logs=(o.logs||[]).filter(Boolean);o.equip=o.equip.filter(Boolean);return o}
 const SHARE={};
 async function zoneShare(s){if(SHARE[s.id])return SHARE[s.id];const P=await ptsOf(s.id),cnt={};let n=0;for(const [i] of cover(P)){const ai=B.A[i];const z=ai>=0?zoneNo(K.areas[ai].zone):null;const k=z==null?'–':z;cnt[k]=(cnt[k]||0)+1;n++}
@@ -9044,7 +9051,7 @@ function lgPack(areas,T,G){const n=T.E.length;let e0=1e12,n0=1e12,z0=1e12,z1=-1e
     return {k:m?'A'+m[1]:'L'+String(i+1).padStart(2,'0'),name,zone:a.zone||'',w:false,m2:Math.round(lgM2(c)),c,lx:(bb.e0+bb.e1)/2,ly:(bb.n0+bb.n1)/2}});
   const seen={};for(const a of AR){if(seen[a.k]){a.k=a.k+'_'+(seen[a.k]+1)}seen[a.k]=(seen[a.k]||0)+1}
   return {v:1,project:'Logistics Area',t:new Date().toISOString(),areas:AR,E0,N0,Z0,zmax:z1,e,n_:nn,z,g,gz0,gn}}
-function lgApply(b){K.areas.length=0;for(const a of b.areas)K.areas.push(a);const hull=lgHull(b.areas.flatMap(a=>a.c));K.site=hull;for(const k of Object.keys(K.phases))delete K.phases[k];K.phases['1']=[hull];
+function lgApply(b){K.areas.length=0;for(const a of b.areas)K.areas.push(a);const hull=lgHull(b.areas.flatMap(a=>a.c));if(Array.isArray(K.site)){K.site.length=0;for(const q of hull)K.site.push(q)}else K.site=hull;for(const k of Object.keys(K.phases))delete K.phases[k];K.phases['1']=[hull];
   let zmin=1e12,zmax=-1e12;for(const v of b.z){const zz=b.Z0+v/1000;if(zz<zmin)zmin=zz;if(zz>zmax)zmax=zz}
   DESIGN_EMBED.E0=b.E0;DESIGN_EMBED.N0=b.N0;DESIGN_EMBED.Z0=b.Z0;for(const k of Object.keys(DESIGN_EMBED.phases))delete DESIGN_EMBED.phases[k];
   DESIGN_EMBED.phases.P1={n:b.e.length,areaHa:Math.round(lgM2(hull)/100)/100,zmin,zmax,e:b.e,n_:b.n_,z:b.z,rings:[hull]};
