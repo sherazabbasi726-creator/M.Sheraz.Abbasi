@@ -1,1 +1,35 @@
-<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=k4-atlas.html"><script>location.replace("k4-atlas.html"+location.search)</script><a href="k4-atlas.html">Survey Atlas</a>
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#071634">
+<title>M.S Abbasi Survey Atlas – moved</title>
+<link rel="icon" href="alomaier-192.png">
+<style>
+html,body{margin:0;height:100%;background:radial-gradient(120% 80% at 50% 0%,#12306b,#06122b 70%);color:#fff;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+.w{min-height:100%;display:flex;align-items:center;justify-content:center;padding:24px;box-sizing:border-box}
+.c{max-width:420px;text-align:center;border:1.5px solid rgba(217,169,52,.75);border-radius:18px;padding:26px 22px;background:rgba(3,10,26,.6);box-shadow:0 0 22px rgba(217,169,52,.2)}
+img{width:72px;height:72px;border-radius:16px}
+h1{font-size:20px;margin:12px 0 4px;color:#ffd36b}
+p{color:#a9b8d6;font-size:14px;line-height:1.5;margin:6px 0 16px}
+a{display:inline-block;background:linear-gradient(#ffd36b,#d9a934);color:#1a1200;font-weight:800;text-decoration:none;padding:11px 20px;border-radius:12px}
+small{display:block;margin-top:14px;color:#6f80a3;font-size:12px}
+</style></head><body><div class="w"><div class="c">
+<img src="alomaier-192.png" alt="">
+<h1>M.S Abbasi Survey Atlas</h1>
+<p>This app has moved to its new home. Opening it now&hellip;<br>Your surveys, WIRs and sub-areas are all there.</p>
+<a id="go" href="msa-atlas/">Open the app</a>
+<small>Please save the new link: msa-atlas/</small>
+</div></div>
+<script>
+(function(){
+  var target='msa-atlas/'+location.search+location.hash;
+  document.getElementById('go').href=target;
+  var root=location.pathname.replace(/[^\/]*$/,'');
+  var old=[root,root+'alomaier',root+'k4-atlas',root+'index',root+'alomaier-atlas'];
+  var jobs=[];
+  try{if('serviceWorker' in navigator)jobs.push(navigator.serviceWorker.getRegistrations().then(function(R){return Promise.all(R.filter(function(r){return old.indexOf(new URL(r.scope).pathname)>=0}).map(function(r){return r.unregister()}))}).catch(function(){}))}catch(e){}
+  try{if(window.caches)jobs.push(caches.keys().then(function(K){return Promise.all(K.filter(function(k){return /^as2-/.test(k)}).map(function(k){return caches.delete(k)}))}).catch(function(){}))}catch(e){}
+  var done=false,go=function(){if(done)return;done=true;location.replace(target)};
+  Promise.all(jobs).then(go,go);setTimeout(go,1500);
+})();
+</script></body></html>
