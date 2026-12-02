@@ -1892,7 +1892,7 @@ function cfRows(i,z,g,c,tol){if(!(z===z)||!(g===g))return [];const m=v=>v.toFixe
   if(need>0){const base=prepLevel(i),tot=z-base,dn=prepared(i)?Math.max(0,Math.min(tot,c-base)):0,lf=Math.max(0,z-c);return [['FILL here – needed',m(need)+' above NGL ('+m(tot)+' from the preparation)'+v3(tot)],['Fill done · left',m(dn)+' · '+(Math.abs(c-z)<=tol?'on design ✓':c>z?'0 – '+m(c-z)+' above design':m(lf)+v3(lf)+(nearFin(i,DZ[activeDesign().id])?' → '+(lf<=GTH().t?'touch':'near')+' grade: fill 0.000 now, this goes with the final layer':''))]]}
   const cut=-need,dn=Math.max(0,Math.min(cut,g-c)),lf=Math.max(0,c-z);return [['CUT here – needed',m(cut)+' below NGL'+v3(cut)],['Cut done · left',m(dn)+' · '+(Math.abs(c-z)<=tol?'on design ✓':c<z?'0 – '+m(z-c)+' below design':m(lf)+v3(lf)+(lf>GTH().f&&lf<=GTH().n?' → '+(lf<=GTH().t?'touch':'near')+' grade':''))]]}
 function prepLevel(i){return PZ[i]===PZ[i]?PZ[i]:G[i]-PD()}
-function prepared(i){return PD()===0||PZ[i]===PZ[i]||LL[i]>0||CUR[i]<G[i]-PD()/2}
+function prepared(i){if(PD()===0)return PZ[i]===PZ[i]||LL[i]>0;return PZ[i]===PZ[i]||LL[i]>0||CUR[i]<G[i]-PD()/2}
 function layersNeeded(i,Z){const z=Z[i];if(!(z===z)||!(G[i]===G[i])||z<=G[i])return 0;return Math.max(1,Math.ceil((z-prepLevel(i))/LT()-0.02))}
 function layersDone(i,Z){if(!prepared(i))return 0;if(LL[i])return LL[i];const t=Math.round((CUR[i]-prepLevel(i))/LT());return Math.max(0,Math.min(layersNeeded(i,Z),t))}
 function qtyRows(Z){const tol=M.tol||0.1,R={};const add=(k,o)=>{const r=R[k]||(R[k]={fR:0,fD:0,cR:0,cD:0,on:0,n:0,prep:0,prepR:0,fz:0,sv:0,lN:{},lD:{}});r.fR+=o.fR;r.fD+=o.fD;r.cR+=o.cR;r.cD+=o.cD;r.on+=o.on;r.n++;r.prep+=o.prep;r.prepR+=o.prepR;r.fz+=o.fz;r.sv+=o.sv;
@@ -1929,7 +1929,7 @@ function msaHereFill(box){const H=MSAHERE;box.replaceChildren();const Z=DZ[activ
 function msaReady(){const Z=DZ[activeDesign().id],out=[];
   for(const sa of subs()){let r;try{r=subLadder(sa,Z)}catch(e){continue}if(!r.SV.length)continue;const last=r.SV[r.SV.length-1];const hasC=r.SV.some(s=>s.kind==='cut'),fin=r.SV.some(s=>s.kind==='final');if(fin)continue;
     let nx,info;if(hasC&&!r.SV.some(s=>s.kind==='fill'||s.kind==='prep')){const n=r.SV.filter(s=>s.kind==='cut').length;nx='Cut '+(n+1)+' / Final';info='Cut '+n+' done'}
-    else{const top=r.top;if(r.need&&top>=r.need){nx='Final';info='L'+top+' done'}else{nx=top?'Layer '+(top+1):(!PD()||r.SV.some(s=>s.kind==='prep')?'Layer 1':'Preparation');info=top?'L'+top+' done':(r.SV.some(s=>s.kind==='prep')?'Prep done':'NGL')}}
+    else{const top=r.top;if(r.need&&top>=r.need){nx='Final';info='L'+top+' done'}else{nx=top?'Layer '+(top+1):(r.SV.some(s=>s.kind==='prep')?'Layer 1':'Preparation');info=top?'L'+top+' done':(r.SV.some(s=>s.kind==='prep')?'Prep done':'NGL')}}
     out.push({sa,nx,info,last})}
   out.sort((a,b)=>(b.last.date||'').localeCompare(a.last.date||''));return out}
 async function msaIfcAlert(fr){try{const DL=designs(),act=activeDesign(),ix=DL.findIndex(d=>d.id===act.id);if(ix<1)return;const pv=DL[ix-1],Za=await designZ(act.id),Zp=await designZ(pv.id);if(!Za||!Zp||Za===Zp)return;
@@ -2661,7 +2661,7 @@ let pick=null;
 function info(e,n){$('#mapInfo').style.marginTop='';const cth=ctAt(e,n);if(cth){const box=$('#mapInfo');box.replaceChildren(h('button',{class:'x',onclick:()=>{box.style.display='none'}},'×'),ctCard(cth));box.style.display='block';return}const bmh=bmAt(e,n);if(bmh){const box=$('#mapInfo');SEL=null;box.replaceChildren(h('button',{class:'x',onclick:()=>{box.style.display='none';draw()}},'×'),bmCard(bmh));box.style.display='block';draw();return}const sn=subNear(e,n);const i=nearestBase(e,n,200);const box=$('#mapInfo');if(i<0&&!sn){box.style.display='none';pick=null;SEL=null;draw();return}if(i<0){SEL={t:'sub',id:sn.id};ASEL.area=subOf(sn);ASEL.sub=sn.id;aselSave();try{atlasSide()}catch(_){}box.replaceChildren(h('button',{class:'x',onclick:()=>{box.style.display='none';SEL=null;draw()}},'×'),recordCard(grp('sub',sn.id),subCol(sn),polyArea(sn.c)));box.style.display='block';draw();return}pick={e:B.E[i],n:B.N[i]};
   const D=activeDesign(),z=DZ[D.id][i],g=G[i],c=CUR[i],a=B.A[i]>=0?K.areas[B.A[i]]:null,tol=M.tol||0.1,f3=v=>v===v?v.toFixed(3):'–';
   const rows=[['N',B.N[i].toFixed(3)],['E',B.E[i].toFixed(3)],['Area',a?a.name:'–'],['Zone · phase',(a?a.zone+' · ':'')+'Phase '+B.P[i]],...cfRows(i,z,g,c,tol),['Design ('+D.name.split(' – ')[0]+')',f3(z)],['NGL'+(NGLSRC[i]>=0?' (later survey)':''),f3(g)],['Ground now',f3(c)],['Last survey',LAST[i]?dmy(LAST[i])+' · '+(Object.values(KIND)[LKIND[i]-1]||['–'])[0]:'not surveyed']];
-  if(z===z&&g===g&&z>g){const ln=layersNeeded(i,DZ[D.id]),ld=layersDone(i,DZ[D.id]),base=prepLevel(i);const nf=nearFin(i,DZ[D.id]);rows.push(['Layers here – total · done · left',ln+' · '+ld+' · '+(nf?'final layer only':Math.max(0,ln-ld))]);rows.push(['Fill here – total · left',(z-base).toFixed(2)+' m · '+(nf?'0.000 now ('+nf.toFixed(2)+' m goes with the final layer)':Math.max(0,z-c).toFixed(2)+' m')]);rows.push([PD()||PZ[i]===PZ[i]?'Preparation'+(PZ[i]===PZ[i]?' (surveyed)':' (NGL − '+PD().toFixed(2)+')'):'Start level (NGL – no preparation)',f3(base)]);
+  if(z===z&&g===g&&z>g){const ln=layersNeeded(i,DZ[D.id]),ld=layersDone(i,DZ[D.id]),base=prepLevel(i);const nf=nearFin(i,DZ[D.id]);rows.push(['Layers here – total · done · left',ln+' · '+ld+' · '+(nf?'final layer only':Math.max(0,ln-ld))]);rows.push(['Fill here – total · left',(z-base).toFixed(2)+' m · '+(nf?'0.000 now ('+nf.toFixed(2)+' m goes with the final layer)':Math.max(0,z-c).toFixed(2)+' m')]);rows.push(['Preparation'+(PZ[i]===PZ[i]?' (surveyed)':PD()?' (NGL − '+PD().toFixed(2)+')':' (at NGL – surface cleaning)'),f3(base)]);
     for(let L=1;L<=ln;L++)rows.push([(L===ln?'Final layer ':'Layer ')+L+(L<=ld?' ✓':''),f3(Math.min(base+LT()*L,z))]);rows.push(['Layers done',ld+' of '+ln])}
   for(const d of designs())if(d.id!==D.id){const v=DZ[d.id][i];if(v===v)rows.push([d.name.split(' – ')[0],f3(v)])}
   const dz=z-c,gk=gradeOf(i,DZ[D.id]);QTMP=QTMP&&Object.keys(QTMP).length?QTMP:qtyRows(DZ[D.id]);SEL=sn?{t:'sub',id:sn.id}:B.A[i]>=0?{t:'area',id:B.A[i]}:null;
@@ -4110,7 +4110,7 @@ function despike(R){let C=R.slice();for(let pass=0;pass<6;pass++){let ch=false;c
 
 
 /* ============================== VERSION AND UPDATE ============================== */
-const APPV='15.7',APPD='1 Dec 2026';
+const APPV='15.8',APPD='1 Dec 2026';
 const cmpV=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d}return 0};
 async function doUpdate(){toast('Updating…');try{for(const k of await caches.keys())if(k.startsWith(MSA?'msa-':'as2-'))await caches.delete(k)}catch(e){}try{const r=await navigator.serviceWorker.getRegistration(MSA?'./':'./alomaier');if(r)await r.update()}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function checkUpdate(manual){if(location.protocol==='file:'&&!manual)return;if(!navigator.onLine){if(manual)toast('No internet – cannot check now');return}
@@ -7521,7 +7521,7 @@ function stakeUpd(){if(!STK||cur!=='map')return;const b=stakeBox();if(!ME){b.rep
   if(i>=0&&Z[i]===Z[i]){const z=Z[i],g=G[i],c=CUR[i],a=B.A[i]>=0?K.areas[B.A[i]]:null,d=z-c;const col=Math.abs(d)<=tol?'#3ecf8e':d>0?'#5cb8ff':'#ff5d5d';
     main=h('div',{class:'stk-big',style:'color:'+col},Math.abs(d)<=tol?'ON DESIGN ✓':(d>0?'FILL ':'CUT ')+Math.abs(d).toFixed(2)+' m');
     rows=[['Where',(a?a.name+' · '+a.zone:'–')],['Design · NGL · now',z.toFixed(2)+' · '+g.toFixed(2)+' · '+c.toFixed(2)]];
-    if(z>g){const ln=layersNeeded(i,Z),ld=layersDone(i,Z),base=prepLevel(i);rows.push(['Layers here',ld+' done of '+ln+(ld<ln?' · next L'+(ld+1)+' top '+Math.min(base+LT()*(ld+1),z).toFixed(2):' · complete')]);if(!prepared(i))rows.push(['Preparation','to '+base.toFixed(2)+' (cut '+Math.max(0,c-base).toFixed(2)+' m)'])}
+    if(z>g){const ln=layersNeeded(i,Z),ld=layersDone(i,Z),base=prepLevel(i);rows.push(['Layers here',ld+' done of '+ln+(ld<ln?' · next L'+(ld+1)+' top '+Math.min(base+LT()*(ld+1),z).toFixed(2):' · complete')]);if(!prepared(i))rows.push(['Preparation',PD()?'to '+base.toFixed(2)+' (cut '+Math.max(0,c-base).toFixed(2)+' m)':'surface cleaning at NGL '+base.toFixed(2)+' (now '+(c-base>=0?'+':'')+(c-base).toFixed(2)+' m)'])}
     rows.push(['Last survey here',LAST[i]?dmy(LAST[i]):'not surveyed'])}else main=h('div',{class:'stk-big',style:'color:#8e99a3'},'Outside the design area');
   let tg=null;if(STK.tgt){const dx=STK.tgt.e-ME.e,dy=STK.tgt.n-ME.n,dist=Math.hypot(dx,dy),brg=(Math.atan2(dx,dy)*180/Math.PI+360)%360,rel=ME.hd!=null&&!isNaN(ME.hd)&&(ME.sp||0)>0.5?brg-ME.hd:brg;
     tg=h('div',{class:'stk-tg'},h('div',{class:'stk-ar',style:'transform:rotate('+rel+'deg)'},'⬆'),h('div',{},h('b',{style:'font-size:20px'},dist<1000?dist.toFixed(1)+' m':(dist/1000).toFixed(2)+' km'),h('div',{class:'mut',style:'font-size:12px'},'to '+(STK.tgt.name||'target')+' · bearing '+Math.round(brg)+'°'+(rel===brg?' (from north)':' (from your heading)')+(dist<Math.max(2,ME.acc)?' · you are there':''))),h('button',{class:'btn sm',onclick:()=>{STK.tgt=null;stakeUpd();draw()}},'✕'))}
@@ -7792,7 +7792,7 @@ function layCtl(test,Z){const tol=M.tol||0.1,lt=LT(),most={},NM={};let n=0,sZ=0,
   if(!n)return null;const cur=+Object.entries(most).sort((a,b)=>b[1]-a[1])[0][0],avgZ=sZ/n,avgC=sC/n,avgP=sP/n,prev=cur>0?avgP+lt*(cur-1):null,curRL=cur>0?avgP+lt*cur:avgP,next=Math.min(avgZ,curRL+lt);
   return {n,cur,prevRL:cur>0?(cur>1?avgP+lt*(cur-1):avgP):null,curRL,nextRL:next,lt,finalRL:avgZ,ngl:sG/n,now:avgC,prep:avgP,left:Math.max(0,+Object.entries(NM).sort((a,b)=>b[1]-a[1])[0][0]-cur),fin,finPct:fin/n}}
 function layCtlBox(test,Z){const L=layCtl(test,Z);if(!L)return null;const f=v=>v==null?'–':v.toFixed(3)+' m';
-  const R=[['Current layer',L.cur?'Layer '+L.cur:(PD()?'Preparation':'NGL (no preparation)')],['Previous RL',L.cur?f(L.prevRL):'NGL '+f(L.ngl)],['This layer RL',f(L.curRL)],['Layer thickness',L.lt.toFixed(3)+' m'],['Next layer RL',L.left?f(L.nextRL):'– (at final)'],['Final grading level (design)',f(L.finalRL)],['Layers still to go',String(L.left)],['Ground now (average)',f(L.now)]];
+  const R=[['Current layer',L.cur?'Layer '+L.cur:(PD()?'Preparation':'Preparation (surface cleaning at NGL)')],['Previous RL',L.cur?f(L.prevRL):'NGL '+f(L.ngl)],['This layer RL',f(L.curRL)],['Layer thickness',L.lt.toFixed(3)+' m'],['Next layer RL',L.left?f(L.nextRL):'– (at final)'],['Final grading level (design)',f(L.finalRL)],['Layers still to go',String(L.left)],['Ground now (average)',f(L.now)]];
   return h('div',{class:'lctl'},h('div',{class:'lch'},'🧱 Layer control'),...R.map(([k,v],j)=>h('div',{class:'lcr'+(j===4?' key':'')},h('span',{},k),h('b',{},v))),
     h('div',{class:'mut',style:'font-size:10.5px;margin-top:4px'},'Averages of the fill points here · '+fmt(L.n)+' points · '+Math.round(L.finPct*100)+'% already at final'))}
 
@@ -7994,7 +7994,7 @@ function adMapDraw(cv,ai){if(AMS&&cv.classList.contains('amcv')&&cv.closest('.ad
 /* ---------- small pieces ---------- */
 function adLayers(ai,Z){const R=[];let pn=0,pd=0;const need={},done={};for(let i=0;i<B.n;i++){if(B.A[i]!==ai)continue;const z=Z[i],g=G[i];if(!(z===z)||!(g===g)||z<=g)continue;pn++;if(prepared(i))pd++;const ln=layersNeeded(i,Z),ld=layersDone(i,Z);for(let k=1;k<=ln;k++){need[k]=(need[k]||0)+1;if(ld>=k)done[k]=(done[k]||0)+1}}
   const vf={};for(const s of surveys()){if(s.kind!=='fill')continue;const st=STAT[s.id];if(!st)continue;const ar=st.areas?Object.keys(st.areas).map(Number):[];if(ar.length?!ar.includes(ai):!(survArea(s)||'').includes(K.areas[ai].name))continue;vf[s.layer]=(vf[s.layer]||0)+(st.vf||0)/(ar.length||1)}
-  if(PD())R.push({n:'Preparation',t:'−'+PD().toFixed(2),p:pn?pd/pn:0,v:null});const mx=Math.max(0,...Object.keys(need).map(Number));
+  R.push({n:'Preparation',t:PD()?'−'+PD().toFixed(2):'at NGL',p:pn?pd/pn:0,v:null});const mx=Math.max(0,...Object.keys(need).map(Number));
   for(let k=1;k<=Math.min(mx,30);k++){const p=need[k]?(done[k]||0)/need[k]:0;R.push({n:'Layer '+k,t:LT().toFixed(2),p,v:vf[k]||0,k})}
   return R}
 function adPlan(){const Z=DZ[activeDesign().id],L=ganttData().sort((a,b)=>b.d1.localeCompare(a.d1)).slice(0,6);return L.map(g=>{const last=g.S[g.S.length-1],lc=layCtl(i=>B.A[i]===g.ai,Z),nm=g.a.name.replace('AREA ','A-');
