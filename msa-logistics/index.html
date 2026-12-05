@@ -1784,7 +1784,7 @@ const bboxOf=R=>{let e0=1e12,e1=-1e12,n0=1e12,n1=-1e12;for(const q of R){if(q[0]
 function download(name,text,type){const a=h('a',{href:URL.createObjectURL(new Blob([text],{type:type||'text/plain'})),download:name});document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},800)}
 function PNGL(u){let d=0.30;try{d=PD()}catch(e){d=LG?0:0.30}return d?'NGL − '+d.toFixed(2)+u:'at NGL'}
 function PREPLBL(){let d=0.30;try{d=PD()}catch(e){d=LG?0:0.30}return d?'Preparation (NGL − '+d.toFixed(2)+' m)':'Preparation (surface cleaning at NGL)'}
-const KIND={get prep(){return [PREPLBL(),'#e0b25a']},fill:['Fill layer','#5cb8ff'],cut:['Cut','#ff5d5d'],final:['Final grading','#3ecf8e'],waste:['Removal (waste / stockpile)','#b388ff'],other:['Other survey','#8e99a3']};
+const KIND={get prep(){return [PREPLBL(),'#e0b25a']},fill:['Fill layer','#5cb8ff'],cut:['End cutting (cut to design)','#ff5d5d'],final:['Final grading','#3ecf8e'],waste:['Removal (waste / stockpile)','#b388ff'],other:['Other survey','#8e99a3']};
 const kindName=(k,l)=>(KIND[k]||KIND.other)[0]+(k==='fill'&&l?' '+l:'');
 /* ============================== base grid: design (built-in IFC) + natural ground ============================== */
 const GS=20,R2=7.1*7.1;let B=null,B0=null,GRID_ID='d1';
@@ -2093,7 +2093,7 @@ function parsePts(text){const out=[];let order=null;
 function irParse(x){x=String(x||'');const U=x.toUpperCase(),o={};const num=re=>{const m=U.match(re);return m?+m[1]:null};
   o.phase=num(/PHASE\s*-?\s*0*(\d+)/)||num(/\bP\s*0*(\d)\b/);o.zone=num(/ZONE\s*-?\s*0*(\d+)/);o.area=num(/AREA\s*-?\s*0*(\d+)/);
   let part=num(/PART\s*-?\s*0*(\d+)/);let praw=(U.match(/PART\s*-?\s*(\d+)/)||[])[1]||null;const mm=U.match(/M\s*(\d)\s*[.\-_ ]?\s*P\s*(\d+)\s*[.\-_ ]?\s*PART\s*[.\-_ ]?\s*0*(\d+)/);if(mm){o.phase=o.phase||+mm[2];part=+mm[3];praw=(U.match(/M\s*\d\s*[.\-_ ]?\s*P\s*\d+\s*[.\-_ ]?\s*PART\s*[.\-_ ]?\s*(\d+)/)||[])[1]||praw}
-  o.part=part;if(/SURFACE\s*PREP|PREPER|PREPAR/.test(U))o.kind='prep';else if(/WASTE|REMOV/.test(U))o.kind='waste';else if(/FILL/.test(U))o.kind='fill';else if(/FINAL|FINISH/.test(U))o.kind='final';else if(/CUT|EXCAVAT/.test(U))o.kind='cut';
+  o.part=part;if(/SURFACE\s*PREP|PREPER|PREPAR/.test(U))o.kind='prep';else if(/WASTE|REMOV/.test(U))o.kind='waste';else if(/FILL/.test(U))o.kind='fill';else if(/FINAL|FINISH/.test(U))o.kind='final';else if(/CUT|EXCAVAT/.test(U))o.kind='cut';if(/END\s*CUT/.test(U))o.kind='cut';
   o.layer=num(/LAYER\s*-?\s*0*(\d+)/);if(part!=null){const pp=praw&&praw.length>=3?praw:String(part).padStart(3,'0');if(part!=null&&o.phase)o.sub='M4-P'+o.phase+'-PART-'+pp;else if(part!=null)o.sub='M4-PART-'+pp}
   const k=(U.match(/KHUZAM\s*0*(\d+)/)||[])[1];if(k)o.proj='Khuzam '+(+k);return o}
 const cwirTxt=s=>s&&s.cwir?'Civil WIR-'+String(s.cwir).padStart(4,'0'):'';
@@ -3708,11 +3708,11 @@ function ptsEN(s){const P=PTS[s.id];if(!P)return [];const T=P.E?P:null,n=T?T.E.l
 const wirNo=s=>s.wir?'WIR '+String(s.wir).padStart(4,'0'):'Survey '+dmy(s.date);
 /* the results of one survey, like a WIR check: points, area, executed volumes, thickness, levels against the design, what is left */
 function survStats(s){cacheChk();if(SSC[s.id])return SSC[s.id];const P=PTS[s.id];if(!P)return null;const C=cover(P),Z=DZ[designFor(s.date).id]||DZ[activeDesign().id],S0=prevState(s.date),tol=M.tol||0.1;
-  const o={n:nPts(P),cells:C.length,m2:0,vf:0,vc:0,tmin:1e9,tmax:-1e9,tsum:0,tn:0,dmin:1e9,dmax:-1e9,on:0,fl:0,cl:0,areas:{},subs:{}};
+  const o={n:nPts(P),cells:C.length,m2:0,vf:0,vc:0,tmin:1e9,tmax:-1e9,tsum:0,tn:0,dmin:1e9,dmax:-1e9,on:0,fl:0,cl:0,cutN:0,cutMv:0,cellsT:0,areas:{},subs:{}};
   for(const [i,z] of C){const c=B.C[i],prev=S0.CUR[i],d=z-prev;o.m2+=c;if(d>0)o.vf+=d*c;else o.vc-=d*c;
     if(s.kind==='fill'||s.kind==='final'){if(d<o.tmin)o.tmin=d;if(d>o.tmax)o.tmax=d;o.tsum+=d;o.tn++}
     const des=Z[i];if(des===des){const dd=z-des;if(dd<o.dmin)o.dmin=dd;if(dd>o.dmax)o.dmax=dd;if(dd<0)o.fl+=-dd*c;else o.cl+=dd*c;
-      let tg=des;if(s.kind==='fill'&&s.layer){const base=S0.PZ[i]===S0.PZ[i]?S0.PZ[i]:G[i]-PD();tg=Math.min(base+LT()*s.layer,des)}else if(s.kind==='prep')tg=G[i]-PD();if(Math.abs(z-tg)<=tol)o.on++}
+      let tg=des,cutP=false;if(s.kind==='fill'&&s.layer){const base=S0.PZ[i]===S0.PZ[i]?S0.PZ[i]:G[i]-PD();if(des<base-0.02&&prev>des+tol){cutP=true;o.cutN++;if(Math.abs(d)>0.02)o.cutMv++}tg=Math.min(base+LT()*s.layer,des)}else if(s.kind==='prep')tg=G[i]-PD();if(!cutP){o.cellsT++;if(Math.abs(z-tg)<=tol)o.on++}}
     const a=B.A[i];if(a>=0)o.areas[a]=(o.areas[a]||0)+1}
   for(const sa of subs()){const t=subTest(sa);let k=0;for(const [i] of C)if(t(i))k++;if(k)o.subs[sa.name]=k}
   return SSC[s.id]=o}
@@ -3824,7 +3824,7 @@ function rRep(){const el=$('#p-rep');el.replaceChildren();const R=repRange();
       h('div',{},h('table',{class:'rt kvt'},...[['Date',dNice(s.date)],['Surveyor',s.surveyor||'–'],['Work',kindName(s.kind,s.layer)+(s.note?' · '+s.note:'')],['Areas covered',ar.map(a=>K.areas[a].name+' ('+o.areas[a]+' pts)').join(', ')||'–'],sb.length?['Sub-areas',sb.join(', ')]:null,['Zone · phase',survArea(s).split(' · ').slice(1).join(' · ')]].filter(Boolean).map(([k,v])=>h('tr',{},h('th',{},k),h('td',{},v)))),
         h('div',{class:'h3'},'Survey results (surveyed points vs '+(designFor(s.date).name.split(' – ')[0])+')'),
         h('table',{class:'rt kvt'},...[['Points surveyed',fmt(o.n)+' · '+fmt(o.cells)+' grade points'],['Area covered',fmt(Math.round(o.m2))+' m²'],['Executed fill (this survey)',fmt(o.vf)+' m³',1],['Executed cut (this survey)',fmt(o.vc)+' m³'],
-          o.tn?['Layer thickness',o.tmin.toFixed(2)+' to '+o.tmax.toFixed(2)+' m, mean '+(o.tsum/o.tn).toFixed(2)+' m']:null,o.dmin<1e8?['Design − surveyed (fill / −cut)',(-o.dmax).toFixed(3)+' m to '+(-o.dmin).toFixed(3)+' m']:null,['Points within ±'+(tol*100).toFixed(0)+' cm of '+(s.kind==='fill'&&s.layer?'the layer level':s.kind==='prep'?'preparation level':'design'),o.on+' of '+o.cells+' ('+(o.cells?Math.round(o.on/o.cells*100):0)+'%)'],
+          o.tn?['Layer thickness',o.tmin.toFixed(2)+' to '+o.tmax.toFixed(2)+' m, mean '+(o.tsum/o.tn).toFixed(2)+' m']:null,o.dmin<1e8?['Design − surveyed (fill / −cut)',(-o.dmax).toFixed(3)+' m to '+(-o.dmin).toFixed(3)+' m']:null,['Points within ±'+(tol*100).toFixed(0)+' cm of '+(s.kind==='fill'&&s.layer?'the layer level':s.kind==='prep'?'preparation level':'design'),o.on+' of '+(o.cellsT||o.cells)+' ('+((o.cellsT||o.cells)?Math.round(o.on/(o.cellsT||o.cells)*100):0)+'%)'+(o.cutN?' · '+o.cutN+' cut points left for the final':'')],
           ['Fill left to design (here)',fmt(o.fl)+' m³'],['Cut left to design (here)',fmt(o.cl)+' m³']].filter(Boolean).map(([k,v,key])=>h('tr',{class:key?'key':''},h('th',{},k),h('td',{},v))))),
       h('div',{},(()=>{const u=survMapImg(s,1000);return u?h('img',{src:u,alt:'',class:'pmap'}):null})())),
       repPts?(()=>{const rows=survRows(s,X.SG&&X.SG.test),hasT=rows.some(r=>r.tg===r.tg),hasTh=rows.some(r=>r.th===r.th),hasS=rows.some(r=>r.st),cl=v=>!(v===v)?'':v>0.0005?'color:#148c50;font-weight:600':v<-0.0005?'color:#c8281e;font-weight:600':'color:#5b6672',thN=s.kind==='prep'?'Depth below NGL':'Thickness';
@@ -3886,7 +3886,7 @@ async function repPdf(X,maps){await loadJs(JSPDF_URL,()=>!!(window.jspdf&&window
     KV([['Date',dNice(s.date)],['Surveyor',s.surveyor||'–'],['Work',kindName(s.kind,s.layer)+(s.note?' · '+s.note:'')],['Areas covered',ar.map(a=>K.areas[a].name+' ('+o.areas[a]+')').join(', ')||'–'],sb.length?['Sub-areas',sb.join(', ')]:null,['Zone · phase',survArea(s).split(' · ').slice(1).join(' · ')]],M_,half,y);
     let y2=doc.lastAutoTable.finalY+4;doc.setFontSize(9);doc.setFont('helvetica','bold');doc.setTextColor(...NAVY);doc.text('Survey results',M_,y2+2);doc.setFont('helvetica','normal');
     KV([['Points surveyed',fmt(o.n)+' · '+fmt(o.cells)+' grade points'],['Area covered',fmt(Math.round(o.m2))+' m2'],['Executed fill',fmt(o.vf)+' m3',1],['Executed cut',fmt(o.vc)+' m3'],o.tn?['Layer thickness',o.tmin.toFixed(2)+' to '+o.tmax.toFixed(2)+' m, mean '+(o.tsum/o.tn).toFixed(2)]:null,o.dmin<1e8?['Design - surveyed (fill/-cut)',(-o.dmax).toFixed(3)+' to '+(-o.dmin).toFixed(3)+' m']:null,
-      ['On target +/-'+(tol*100).toFixed(0)+' cm',o.on+' of '+o.cells+' ('+(o.cells?Math.round(o.on/o.cells*100):0)+'%)'],['Fill left to design',fmt(o.fl)+' m3'],['Cut left to design',fmt(o.cl)+' m3']],M_,half,y2+4);
+      ['On target +/-'+(tol*100).toFixed(0)+' cm',o.on+' of '+(o.cellsT||o.cells)+' ('+((o.cellsT||o.cells)?Math.round(o.on/(o.cellsT||o.cells)*100):0)+'%)'+(o.cutN?' · '+o.cutN+' cut points left for the final':'')],['Fill left to design',fmt(o.fl)+' m3'],['Cut left to design',fmt(o.cl)+' m3']],M_,half,y2+4);
     y=Math.max(doc.lastAutoTable.finalY,yR)+6;
     if(repPts){const rows=survRows(s,X.SG&&X.SG.test),hasT=rows.some(r=>r.tg===r.tg),hasTh=rows.some(r=>r.th===r.th),hasS=rows.some(r=>r.st),lim=1500,thC=6+(hasT?3:1),stC=thC+(hasTh?1:0);
       if(hasS){const sm=stSummary(rows),img=stMapImg(rows,1000);y=room(y,90);doc.setFontSize(8.5);doc.setFont('helvetica','bold');doc.setTextColor(...INK);doc.text('Points by what is left to design',M_,y+3);doc.setFont('helvetica','normal');doc.setFontSize(7.8);
@@ -4124,7 +4124,7 @@ function despike(R){let C=R.slice();for(let pass=0;pass<6;pass++){let ch=false;c
 
 
 /* ============================== VERSION AND UPDATE ============================== */
-const APPV='17.0',APPD='1 Dec 2026';
+const APPV='17.2',APPD='1 Dec 2026';
 const cmpV=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d}return 0};
 async function doUpdate(){toast('Updating…');try{for(const k of await caches.keys())if(k.startsWith(MSA?'msal-':'as2-'))await caches.delete(k)}catch(e){}try{const r=await navigator.serviceWorker.getRegistration(MSA?'./':'./alomaier');if(r)await r.update()}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function checkUpdate(manual){if(location.protocol==='file:'&&!manual)return;if(!navigator.onLine){if(manual)toast('No internet – cannot check now');return}
@@ -6500,7 +6500,7 @@ function qcOf(s){if(QCG!==G){QCG=G;QCC={}}if(QCC[s.id])return QCC[s.id];const P=
   const E=new Float64Array(n),N=new Float64Array(n),Zs=new Float64Array(n);for(let t=0;t<n;t++){E[t]=T?T.E[t]:P[t].e;N[t]=T?T.N[t]:P[t].n;Zs[t]=T?T.Z[t]:P[t].z}
   const o=survStats(s)||{cells:0,on:0},items=[],mark=[];
   // 1 spikes: a point far from its neighbours
-  if(n>=5&&n<=20000){const Dz=DZ[designFor(s.date).id]||DZ[activeDesign().id],tgt=i=>s.kind==='prep'?G[i]-PD():s.kind==='fill'&&s.layer?Math.min(G[i]-PD()+LT()*s.layer,Dz[i]):Dz[i];for(let t=0;t<n;t++){const i=nearestBase(E[t],N[t]);const r=i>=0?tgt(i):NaN;Zs[t]=r===r&&s.kind!=='waste'?Zs[t]-r:NaN}
+  if(n>=5&&n<=20000){const Dz=DZ[designFor(s.date).id]||DZ[activeDesign().id],tgt=i=>s.kind==='prep'?G[i]-PD():s.kind==='fill'&&s.layer?Math.min(G[i]-PD()+LT()*s.layer,Dz[i]):Dz[i];for(let t=0;t<n;t++){const i=nearestBase(E[t],N[t]);const r=i>=0?tgt(i):NaN;const cutP=i>=0&&s.kind==='fill'&&s.layer&&Dz[i]<G[i]-PD()-0.02;Zs[t]=r===r&&s.kind!=='waste'&&!cutP?Zs[t]-r:NaN}
     const cs=15,GR_=new Map();for(let t=0;t<n;t++){const k=Math.floor(E[t]/cs)+'_'+Math.floor(N[t]/cs);(GR_.get(k)||GR_.set(k,[]).get(k)).push(t)}let sp=[];
     for(let t=0;t<n;t++){const nb=[];const ix=Math.floor(E[t]/cs),iy=Math.floor(N[t]/cs);for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)for(const j of GR_.get((ix+a)+'_'+(iy+b))||[])if(j!==t&&(E[j]-E[t])**2+(N[j]-N[t])**2<=400&&Zs[j]===Zs[j])nb.push(Zs[j]);
       if(nb.length<4||!(Zs[t]===Zs[t]))continue;nb.sort((x,y)=>x-y);const med=nb[nb.length>>1];if(Math.abs(Zs[t]-med)>(s.kind==='cut'?0.6:0.3))sp.push(t)}
@@ -6510,7 +6510,7 @@ function qcOf(s){if(QCG!==G){QCG=G;QCC={}}if(QCC[s.id])return QCC[s.id];const P=
     const isBad=bad>Math.max(1,n_*0.02);
     items.push({k:'thick',bad:isBad,txt:(pr&&!PD())?'Surface cleaning at NGL: '+(hi?hi+' point'+(hi>1?'s':'')+' more than 0.15 m above / below NGL (highlighted only)':'all within ±0.15 m of NGL'):(pr?'Preparation depth below NGL':'Layer thickness')+': '+(hi?hi+' at '+thBand()+' (highlighted only)':'none over '+((pr?PD():LT())+0.05).toFixed(2)+' m')+(bad?' · '+bad+' '+(pr?'under '+(PD()-0.10).toFixed(2)+' or over '+(PD()+0.10).toFixed(2):'over '+(LT()+0.10).toFixed(2))+' m'+(isBad?' – CHECK / re-survey':' (too few to CHECK)'):'')})}
   // 3 on target
-  const onp=o.cells?o.on/o.cells:0;items.push({k:'tol',bad:onp<0.85,txt:Math.round(onp*100)+'% of points within ±'+(tol*100).toFixed(0)+' cm of '+(s.kind==='fill'&&s.layer?'the layer level':s.kind==='prep'?'preparation level':'design')+(onp<0.85?' (needs 85%)':'')});
+  const oc=o.cellsT||o.cells,onp=oc?o.on/oc:0;if(s.kind==='fill'&&s.layer&&o.cutN)items.push({k:'cutp',bad:false,txt:o.cutN+' cut point'+(o.cutN>1?'s':'')+' (design below preparation) – '+(o.cutMv?o.cutMv+' changed level, the rest ':'')+'kept at the previous level (diff 0.000); cut to design comes with the final request – not counted in the layer check'});items.push({k:'tol',bad:onp<0.85,txt:Math.round(onp*100)+'% of points within ±'+(tol*100).toFixed(0)+' cm of '+(s.kind==='fill'&&s.layer?'the layer level':s.kind==='prep'?'preparation level':'design')+(onp<0.85?' (needs 85%)':'')});
   // 4 gaps inside the surveyed outline
   const H=outline(ptsEN(s));if(H.length>=3){const bb=bboxOf(H),cov=new Set(cover(P).map(q=>q[0]));let gaps=0,inside=0;for(let i=0;i<B.n;i++){if(B.E[i]<bb.e0||B.E[i]>bb.e1||B.N[i]<bb.n0||B.N[i]>bb.n1)continue;if(!inPoly(B.E[i],B.N[i],H))continue;inside++;if(!cov.has(i)){gaps++;mark.push([B.E[i],B.N[i],'gap'])}}
     if(inside)items.push({k:'gap',bad:gaps/inside>0.05,txt:gaps?gaps+' grade points inside the surveyed outline were not surveyed (gap)':'No gaps inside the surveyed outline'})}
