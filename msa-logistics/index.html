@@ -4124,7 +4124,7 @@ function despike(R){let C=R.slice();for(let pass=0;pass<6;pass++){let ch=false;c
 
 
 /* ============================== VERSION AND UPDATE ============================== */
-const APPV='17.7',APPD='1 Dec 2026';
+const APPV='17.8',APPD='1 Dec 2026';
 const cmpV=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d}return 0};
 async function doUpdate(){toast('Updating…');try{for(const k of await caches.keys())if(k.startsWith(MSA?'msal-':'as2-'))await caches.delete(k)}catch(e){}try{const r=await navigator.serviceWorker.getRegistration(MSA?'./':'./alomaier');if(r)await r.update()}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function checkUpdate(manual){if(location.protocol==='file:'&&!manual)return;if(!navigator.onLine){if(manual)toast('No internet – cannot check now');return}
@@ -6928,19 +6928,22 @@ function laySplit(rem){const lt=LT(),mx=Math.max(lt,0.35),mn=0.15;if(!(rem>0.000
   if(rem/(n-1)<=mx+1e-9)return Array(n-1).fill(rem/(n-1));const L=Array(n-2).fill(lt),h2=(lt+last)/2;L.push(h2,h2);return L}
 /* the layer record of one grade point, built only from the WIRs entered */
 function ptLayerBlock(i){const D=DZ[activeDesign().id];if(i<0||!D||!(D[i]===D[i]))return null;const d=D[i],g=G[i],tol=M.tol||0.1,cur=CUR[i],pz=prepLevel(i),f3=v=>v.toFixed(3),H=ptHistory(i),fill=d>pz+0.001;
-  const rows=[];const r=(k,v,c)=>rows.push(h('span',{},k),h('b',{class:'mono',style:c?'color:'+c:''},v));const steps=[];let prev=g,nL=0;
+  const rows=[];const r=(k,v,c)=>rows.push(h('span',{},k),h('b',{class:'mono',style:c?'color:'+c:''},v));const steps=[];let prev=g,nL=0,prog=null;
   for(const x of H){const dz=x.z-prev,w=x.s.wir?'WIR '+x.s.wir+' · '+dmy(x.s.date):dmy(x.s.date);
     if(x.s.kind==='prep'){steps.push({t:'ok',nm:'Preparation',sub:'RL '+f3(x.z)+' · '+(dz>=0?'+':'−')+Math.abs(dz).toFixed(3),w})}
     else if(dz>0.02){nL++;steps.push({t:'ok',nm:'Layer '+String(nL).padStart(2,'0')+(x.s.kind==='final'?' – final grading':''),sub:'RL '+f3(x.z)+' · +'+dz.toFixed(3),w})}
     else if(dz<-0.02){steps.push({t:'down',nm:kindName(x.s.kind,x.s.layer).replace(/\s*\(.*\)$/,''),sub:'RL '+f3(x.z)+' · −'+Math.abs(dz).toFixed(3)+(fill?' – level went down':' – cut'),w})}
     else steps.push({t:'same',nm:kindName(x.s.kind,x.s.layer).replace(/\s*\(.*\)$/,''),sub:'RL '+f3(x.z)+' · 0.000 – level same as before – no fill placed here',w});prev=x.z}
   if(fill){const rem=d-cur,st=ptStat(i,D);if(st==='done')steps.push({t:'ok',nm:'Complete – at design',sub:'RL '+f3(cur)+' · design '+f3(d),w:''});else if(st==='fin')steps.push({t:'fin',nm:'Final – with the area final request',sub:f3(rem)+' m left to design '+f3(d),w:'next'});else steps.push({t:'next',nm:'Next layer',sub:f3(rem)+' m left to design '+f3(d),w:'next'});
-    r('Point type','Fill','#3ecf8e');r('Total fill (prep → design)',f3(d-pz)+' m');r('Layers placed here',String(nL),'#3ecf8e');r('Status',PST[st]?PST[st][0]:'–',PST[st]?PST[st][1]:'');r('Ground now',f3(cur));r('Fill still to place',rem>0.005?f3(rem)+' m':'0 – at design',rem>0.05?'#3ecf8e':'');if(!H.some(x=>x.s.kind==='prep'))r('Preparation',prepared(i)?'done':'not yet')}
-  else{const tot=Math.max(0,g-d),left=Math.max(0,cur-d);r('Point type','Cut','#ff5d5d');r('Total cut (NGL → design)',f3(tot)+' m');r('Cut done',f3(Math.max(0,tot-left))+' m');r('Cut still to take',left>0.05?f3(left)+' m':'0 – at design','#ff5d5d');r('Ground now',f3(cur));
+    const left=st==='done'?0:st==='fin'?1:Math.max(1,laySplit(rem).length),tot=nL+left,pct=Math.max(0,Math.min(100,(cur-pz)/Math.max(0.001,d-pz)*100));
+    prog={pct,col:PST[st]?PST[st][1]:'#4dabf7',txt:(st==='done'?'Complete – all '+nL+' layer'+(nL===1?'':'s')+' placed':'Reached layer '+nL+' of '+tot+(st==='fin'?' – only the final left':''))+' · '+Math.round(pct)+'% of the fill'};
+    r('Point type','Fill','#3ecf8e');r('Total fill (prep → design)',f3(d-pz)+' m');r('Total layers here',tot+'  (✓ '+nL+' done · '+left+' left)','#ffd36b');r('Status',PST[st]?PST[st][0]:'–',PST[st]?PST[st][1]:'');r('Ground now',f3(cur));r('Fill still to place',rem>0.005?f3(rem)+' m':'0 – at design',rem>0.05?'#3ecf8e':'');if(!H.some(x=>x.s.kind==='prep'))r('Preparation',prepared(i)?'done':'not yet')}
+  else{const tot=Math.max(0,g-d),left=Math.max(0,cur-d),pc=tot>0.001?Math.max(0,Math.min(100,(tot-left)/tot*100)):100;prog={pct:pc,col:left>0.05?PST.cut[1]:PST.done[1],txt:(left>0.05?'Cut '+Math.round(pc)+'% done – '+f3(left)+' m left':'Cut complete – at design')};r('Point type','Cut','#ff5d5d');r('Total cut (NGL → design)',f3(tot)+' m');r('Cut done',f3(Math.max(0,tot-left))+' m');r('Cut still to take',left>0.05?f3(left)+' m':'0 – at design','#ff5d5d');r('Ground now',f3(cur));
     r('Status',left>0.05?PST.cut[0]:PST.done[0],left>0.05?PST.cut[1]:PST.done[1]);if(left>0.05)steps.push({t:'next',nm:'Cut to design',sub:'take '+f3(left)+' m – with the final / end cutting request',w:'next'});else if(H.length)steps.push({t:'ok',nm:'Cut to design',sub:'at design',w:''})}
   const C={fin:['▶','#ffd36b','rgba(255,211,107,.16)'],ok:['✓','#3ecf8e','rgba(31,157,85,.16)'],same:['=','#ffd36b','rgba(255,211,107,.14)'],down:['↓','#ff5d5d','rgba(255,93,93,.14)'],next:['▶','#5aa2ff','rgba(42,123,255,.16)'],todo:['○','#6b7a90','rgba(255,255,255,.04)']};
   const stepEl=h('div',{style:'margin-top:8px'},h('div',{class:'mut',style:'font-size:11.5px;margin-bottom:3px'},'Layers at this point – from the WIRs'),...(steps.length?steps:[{t:'todo',nm:'No WIR at this point yet',sub:'',w:''}]).map(x=>{const c=C[x.t];return h('div',{style:'display:flex;gap:8px;align-items:flex-start;padding:4px 6px;border-radius:7px;margin:2px 0;font-size:12.5px;background:'+c[2]},h('b',{style:'width:16px;text-align:center;color:'+c[1]},c[0]),h('div',{style:'flex:1;min-width:0'},h('div',{style:x.t==='same'?'color:#ffd36b':x.t==='down'?'color:#ff8a8a':''},x.nm),x.sub?h('div',{class:'mut',style:'font-size:11px'},x.sub):null),h('span',{class:'mut',style:'font-size:11px;white-space:nowrap'},x.w))}));
-  return {rows,stepEl}}
+  const progEl=prog?h('div',{style:'margin:8px 0 2px;padding:7px 9px;border-radius:9px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08)'},h('div',{style:'font-size:12.5px;font-weight:700;margin-bottom:5px;color:'+prog.col},prog.txt),h('div',{style:'height:9px;border-radius:5px;background:#222;overflow:hidden'},h('i',{style:'display:block;height:100%;width:'+prog.pct.toFixed(1)+'%;background:'+prog.col}))):null;
+  return {rows,stepEl:h('div',{},progEl,stepEl)}}
 function ptCard(hit){const box=$('#mapInfo');PTSEL={e:hit.e,n:hit.n};const p=hit.p,i=nearestBase(hit.e,hit.n,60),D=DZ[activeDesign().id];
   const rows=[];const r=(k,v,c)=>rows.push(h('span',{},k),h('b',{class:'mono',style:c?'color:'+c:''},v));
   if(p&&p.id!=null)r('Point No.',String(p.id));if(hit.k!=null)r('Border corner',(hit.k+1)+' of '+DRAW.pts.length);
