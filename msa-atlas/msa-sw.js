@@ -1,6 +1,6 @@
 // M.S Abbasi Survey Atlas offline helper: keeps the app, its icons and the 3D / photo-reader libraries on the phone.
 // Live data (Firebase) and satellite tiles are never cached here.
-const CACHE = 'msa-v49';
+const CACHE = 'msa-v51';
 const CORE = ['./index.html', './msa.webmanifest', '../alomaier-192.png', '../alomaier-512.png', '../alomaier-180.png', '../three.min.js', '../jspdf.umd.min.js', '../jspdf.plugin.autotable.min.js', '../xlsx.full.min.js'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => Promise.all(CORE.map(u => c.add(u).catch(() => null)))).then(() => self.skipWaiting()));
@@ -32,5 +32,14 @@ self.addEventListener('fetch', e => {
     const net = fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' }).then(r => { if (r.ok) { const c = r.clone(); caches.open(CACHE).then(x => x.put(req, c)); } return r; });
     if (hit) { e.waitUntil(net.catch(() => null)); return hit; }
     return net.catch(() => caches.match('./index.html'));
+  }));
+});
+// tap on an "approval waiting" notification: open the app on Team access
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  const url = (e.notification.data && e.notification.data.url) || './';
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(L => {
+    for (const c of L) { if (c.url.split('#')[0] === url.split('#')[0] && 'focus' in c) { c.postMessage({ msa: 'acc' }); return c.focus(); } }
+    return self.clients.openWindow ? self.clients.openWindow(url) : null;
   }));
 });
