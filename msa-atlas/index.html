@@ -2144,7 +2144,7 @@ function wirImport(){if(!guard())return;const ta=h('textarea',{style:'min-height
       toast(n+' surveys updated · '+ns+' sub-areas named'+(rm?' · '+rm+' old removed':'')+(miss.length?' · not in app: '+miss.join(', '):''))}},'Apply')])}
 /* ---------- spec tolerance, level difference, survey engineer check, re-trim, resubmit ---------- */
 const SPEC0={fU:0,fL:25,lU:null,lL:null,ref:'Spec 02200 Earthwork, cl. 3.1.H'};
-const specAll=()=>Object.assign({},SPEC0,M.spec||{});
+const specAll=()=>Object.assign({},SPEC0,LG?{fU:50,fL:50,ref:'Logistics Area – final ±50 mm'}:{},M.spec||{});
 function specOf(kind){const S=specAll();if(kind==='final'||kind==='cut')return {U:S.fU,L:S.fL,lab:'Formation / final',ref:S.ref};if(kind==='fill'||kind==='prep')return {U:S.lU,L:S.lL,lab:kind==='prep'?'Preparation':'Fill layers',ref:S.ref};return {U:null,L:null,lab:'',ref:''}}
 const specTxt=sp=>sp.U==null&&sp.L==null?'no limit – difference shown only':'+'+(sp.U==null?'∞':sp.U)+' / −'+(sp.L==null?'∞':sp.L)+' mm';
 function levelRowsP(P,kind,layer,date){const D=designFor(date||today()),Z=DZ[D.id]||DZ[activeDesign().id],S0=prevState(date||today()),out=[];for(const p of P){const i=nearestBase(p.e,p.n);if(i<0)continue;const des=Z[i];let tg=NaN;if(kind==='fill'&&layer){const base=S0.PZ[i]===S0.PZ[i]?S0.PZ[i]:G[i]-PD();tg=Math.min(base+LT()*layer,des===des?des:1e9)}else if(kind==='prep')tg=G[i]-PD();else if(kind==='final'||kind==='cut')tg=des;out.push({id:String(p.id||''),e:p.e,n:p.n,z:p.z,tg})}return out}
@@ -4152,7 +4152,7 @@ function despike(R){let C=R.slice();for(let pass=0;pass<6;pass++){let ch=false;c
 
 
 /* ============================== VERSION AND UPDATE ============================== */
-const APPV='18.3',APPD='1 Dec 2026';
+const APPV='18.4',APPD='1 Dec 2026';
 const cmpV=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d}return 0};
 async function doUpdate(){toast('Updating…');try{for(const k of await caches.keys())if(k.startsWith(MSA?'msa-':'as2-'))await caches.delete(k)}catch(e){}try{const r=await navigator.serviceWorker.getRegistration(MSA?'./':'./alomaier');if(r)await r.update()}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function checkUpdate(manual){if(location.protocol==='file:'&&!manual)return;if(!navigator.onLine){if(manual)toast('No internet – cannot check now');return}
@@ -6544,7 +6544,7 @@ function qcOf(s){if(QCG!==G){QCG=G;QCC={}}if(QCC[s.id])return QCC[s.id];const P=
     if(inside)items.push({k:'gap',bad:gaps/inside>0.05,txt:gaps?gaps+' grade points inside the surveyed outline were not surveyed (gap)':'No gaps inside the surveyed outline'})}
   if(MSA){try{const sp=specOf(s.kind);if(sp.U!=null||sp.L!=null){const st=levelStats(levelRowsS(s),s.kind);if(st.n)items.push({k:'spec',bad:st.ok===false,txt:st.ok===false?st.fU+' points above +'+(sp.U??'∞')+' mm and '+st.fL+' below −'+(sp.L??'∞')+' mm ('+sp.ref+')':'All points within '+specTxt(sp)})}}catch(e){}}
   /* only the thickness / prep-depth limits decide CHECK; the rest is shown as a note */
-  for(const x of items)if(x.k!=='thick'&&x.k!=='spec'&&x.bad){x.bad=false;x.note=true}
+  for(const x of items)if((x.k!=='thick'||s.kind==='final'||s.kind==='cut')&&x.k!=='spec'&&x.bad){x.bad=false;x.note=true;if(x.k==='thick'&&s.kind==='final')x.txt=x.txt.replace(' – CHECK / re-survey','')+' – final takes what is left to design (note only)'}
   const ok=!items.some(x=>x.bad);return QCC[s.id]={ok,items,mark}}
 /* level predicted at (e,n) by a plane through the neighbours (least squares), ignoring the worst neighbour */
 function planeAt(nb,e,n){const fit=L=>{let sw=0,sx=0,sy=0,sz=0,sxx=0,syy=0,sxy=0,sxz=0,syz=0;for(const [x0,y0,z] of L){const x=x0-e,y=y0-n;sw++;sx+=x;sy+=y;sz+=z;sxx+=x*x;syy+=y*y;sxy+=x*y;sxz+=x*z;syz+=y*z}
