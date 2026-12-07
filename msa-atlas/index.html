@@ -3563,10 +3563,10 @@ function arSub(X){const S=X.SU||[];if(!S.length)return X.AR;const out=[];for(con
 let LG_IFC=null,IFCX=null;
 function exactAt(e,n){if(!LG||!LG_IFC||designs().length>1)return null;if(!IFCX){IFCX=new Map();const I=LG_IFC;for(let k=0;k<I.e.length;k++){const E=I.E0+I.e[k]/1000,N=I.N0+I.n_[k]/1000,key=Math.round(E)*1e7+Math.round(N);let a=IFCX.get(key);if(!a)IFCX.set(key,a=[]);a.push([E,N,I.z[k]/1000,I.g[k]>=0?I.g[k]/1000:NaN])}}
   const ce=Math.round(e),cn=Math.round(n);let best=null,bd=0.01;for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const L=IFCX.get((ce+a)*1e7+cn+b);if(L)for(const q of L){const d2=(q[0]-e)**2+(q[1]-n)**2;if(d2<bd){bd=d2;best=q}}}return best?{d:best[2],g:best[3]}:null}
-function survRows(s,test){const P=PTS[s.id];if(!P)return [];const T=P.E?P:null,n=T?T.E.length:P.length,D=designFor(s.date),Z=DZ[D.id]||DZ[activeDesign().id],S0=prevState(s.date),rows=[];
+function survRows(s,test){const P=PTS[s.id];if(!P)return [];const T=P.E?P:null,n=T?T.E.length:P.length,D=designFor(s.date),Z=DZ[D.id]||DZ[activeDesign().id],S0=prevState(s.date),rows=[],SPM=samePrev(s);
   for(let t=0;t<n;t++){const e=T?T.E[t]:P[t].e,nn=T?T.N[t]:P[t].n,z=T?T.Z[t]:P[t].z,id=T?String(t+1):(P[t].id||String(t+1)),i=nearestBase(e,nn);if(test&&!(i>=0&&test(i)))continue;
-    const X=i>=0?exactAt(e,nn):null,gI=X&&X.g===X.g?X.g:(i>=0?G[i]:NaN),des=X?X.d:(i>=0?Z[i]:NaN),prev=i>=0?S0.CUR[i]:NaN;let tgt=NaN;
-    if(i>=0&&s.kind==='fill'&&s.layer){const base=S0.PZ[i]===S0.PZ[i]?S0.PZ[i]:gI-PD();tgt=Math.min(base+LT()*s.layer,des===des?des:1e9)}
+    const X=i>=0?exactAt(e,nn):null,gI=X&&X.g===X.g?X.g:(i>=0?G[i]:NaN),des=X?X.d:(i>=0?Z[i]:NaN),SP_=SPM&&SPM.get(Math.round(e*20)+'|'+Math.round(nn*20)),prev=SP_?SP_.z:(i>=0?S0.CUR[i]:NaN);let tgt=NaN;
+    if(i>=0&&s.kind==='fill'&&s.layer){const base=SP_&&SP_.prep!=null?SP_.prep:(S0.PZ[i]===S0.PZ[i]?S0.PZ[i]:gI-PD());tgt=Math.min(base+LT()*s.layer,des===des?des:1e9)}
     else if(i>=0&&s.kind==='prep')tgt=gI-PD();else if(i>=0&&(s.kind==='final'||s.kind==='cut'))tgt=des;
     let th=NaN;if(i>=0&&(s.kind==='fill'||s.kind==='final'))th=z-prev;else if(i>=0&&s.kind==='prep')th=gI-z;
     const st=s.kind==='waste'||s.kind==='other'||s.kind==='cut'?'':stOf(des-z);
@@ -4202,7 +4202,7 @@ function despike(R){let C=R.slice();for(let pass=0;pass<6;pass++){let ch=false;c
 
 
 /* ============================== VERSION AND UPDATE ============================== */
-const APPV='19.3',APPD='1 Dec 2026';
+const APPV='19.4',APPD='1 Dec 2026';
 const cmpV=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d}return 0};
 async function doUpdate(){toast('Updating…');try{for(const k of await caches.keys())if(k.startsWith(MSA?'msa-':'as2-'))await caches.delete(k)}catch(e){}try{const r=await navigator.serviceWorker.getRegistration(MSA?'./':'./alomaier');if(r)await r.update()}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function checkUpdate(manual){if(location.protocol==='file:'&&!manual)return;if(!navigator.onLine){if(manual)toast('No internet – cannot check now');return}
@@ -7005,17 +7005,17 @@ function pstBar(o){if(!o||!o.n)return null;const seg=k=>o[k]?h('i',{style:'displ
 function laySplit(rem){const lt=LT(),mx=Math.max(lt,0.35),mn=0.15;if(!(rem>0.0005))return [];let n=Math.ceil(rem/lt-1e-6);const last=rem-(n-1)*lt;if(n===1||last>=mn-1e-9)return Array.from({length:n},(_,k)=>k<n-1?lt:last);
   if(rem/(n-1)<=mx+1e-9)return Array(n-1).fill(rem/(n-1));const L=Array(n-2).fill(lt),h2=(lt+last)/2;L.push(h2,h2);return L}
 /* the layer record of one grade point, built only from the WIRs entered */
-function ptLayerBlock(i,X){const D=DZ[activeDesign().id];if(i<0||!D||!(D[i]===D[i]))return null;const d=X?X.d:D[i],g=X&&X.g===X.g?X.g:G[i],tol=M.tol||0.1,cur=CUR[i],pz=X&&!(PZ[i]===PZ[i])?g-PD():prepLevel(i),f3=v=>v.toFixed(3),H=ptHistory(i),fill=d>pz+0.001;
+function ptLayerBlock(i,X,SH){const D=DZ[activeDesign().id];if(i<0||!D||!(D[i]===D[i]))return null;const d=X?X.d:D[i],g=X&&X.g===X.g?X.g:G[i],tol=M.tol||0.1,H=SH&&SH.length?SH:ptHistory(i),cur=SH&&SH.length?SH[SH.length-1].z:CUR[i],prH=SH&&SH.length?[...SH].reverse().find(x=>x.s.kind==='prep'):null,pz=prH?prH.z:(X&&!(PZ[i]===PZ[i])?g-PD():prepLevel(i)),f3=v=>v.toFixed(3),fill=d>pz+0.001;
   const rows=[];const r=(k,v,c)=>rows.push(h('span',{},k),h('b',{class:'mono',style:c?'color:'+c:''},v));const steps=[];let prev=g,nL=0,prog=null;
   for(const x of H){const dz=x.z-prev,w=x.s.wir?'WIR '+x.s.wir+' · '+dmy(x.s.date):dmy(x.s.date);
     if(x.s.kind==='prep'){steps.push({t:'ok',nm:'Preparation',sub:'RL '+f3(x.z)+' · '+(dz>=0?'+':'−')+Math.abs(dz).toFixed(3),w})}
     else if(dz>0.02){nL++;steps.push({t:'ok',nm:'Layer '+String(nL).padStart(2,'0')+(x.s.kind==='final'?' – final grading':''),sub:'RL '+f3(x.z)+' · +'+dz.toFixed(3),w})}
     else if(dz<-0.02){steps.push({t:'down',nm:kindName(x.s.kind,x.s.layer).replace(/\s*\(.*\)$/,''),sub:'RL '+f3(x.z)+' · −'+Math.abs(dz).toFixed(3)+(fill?' – level went down':' – cut'),w})}
     else steps.push({t:'same',nm:kindName(x.s.kind,x.s.layer).replace(/\s*\(.*\)$/,''),sub:'RL '+f3(x.z)+' · 0.000 – level same as before – no fill placed here',w});prev=x.z}
-  if(fill){const rem=d-cur,st=(d-cur<=0.05?'done':(!LAST[i]&&!prepared(i)?'todo':(d-cur<=0.35+1e-9?'fin':'more')));if(st==='done')steps.push({t:'ok',nm:'Complete – at design',sub:'RL '+f3(cur)+' · design '+f3(d),w:''});else if(st==='fin')steps.push({t:'fin',nm:'Final – with the area final request',sub:f3(rem)+' m left to design '+f3(d),w:'next'});else steps.push({t:'next',nm:'Next layer',sub:f3(rem)+' m left to design '+f3(d),w:'next'});
+  if(fill){const rem=d-cur,st=(d-cur<=0.05?'done':(!(SH&&SH.length)&&!LAST[i]&&!prepared(i)?'todo':(d-cur<=0.35+1e-9?'fin':'more')));if(st==='done')steps.push({t:'ok',nm:'Complete – at design',sub:'RL '+f3(cur)+' · design '+f3(d),w:''});else if(st==='fin')steps.push({t:'fin',nm:'Final – with the area final request',sub:f3(rem)+' m left to design '+f3(d),w:'next'});else steps.push({t:'next',nm:'Next layer',sub:f3(rem)+' m left to design '+f3(d),w:'next'});
     const left=st==='done'?0:st==='fin'?1:Math.max(1,laySplit(rem).length),tot=nL+left,pct=Math.max(0,Math.min(100,(cur-pz)/Math.max(0.001,d-pz)*100));
     prog={pct,col:PST[st]?PST[st][1]:'#4dabf7',txt:(st==='done'?'Complete – all '+nL+' layer'+(nL===1?'':'s')+' placed':'Reached layer '+nL+' of '+tot+(st==='fin'?' – only the final left':''))+' · '+Math.round(pct)+'% of the fill'};
-    r('Point type','Fill','#3ecf8e');r('Total fill (prep → design)',f3(d-pz)+' m');r('Fill placed',f3(Math.max(0,cur-pz))+' m','#3ecf8e');r('Fill left',f3(Math.max(0,rem))+' m','#ffd36b');r('Total layers here',tot+'  (✓ '+nL+' done · '+left+' left)','#ffd36b');r('Status',PST[st]?PST[st][0]:'–',PST[st]?PST[st][1]:'');r('Ground now',f3(cur));if(!H.some(x=>x.s.kind==='prep'))r('Preparation',prepared(i)?'done':'not yet')}
+    r('Point type','Fill','#3ecf8e');r('Total fill (prep → design)',f3(d-pz)+' m');r('Fill placed',f3(Math.max(0,cur-pz))+' m','#3ecf8e');r('Fill left',f3(Math.max(0,rem))+' m','#ffd36b');r('Total layers here',tot+'  (✓ '+nL+' done · '+left+' left)','#ffd36b');r('Status',PST[st]?PST[st][0]:'–',PST[st]?PST[st][1]:'');r('Ground now',f3(cur));if(!H.some(x=>x.s.kind==='prep'))r('Preparation',(prH||prepared(i))?'done':'not yet')}
   else{const tot=Math.max(0,g-d),left=Math.max(0,cur-d),pc=tot>0.001?Math.max(0,Math.min(100,(tot-left)/tot*100)):100;prog={pct:pc,col:left>0.05?PST.cut[1]:PST.done[1],txt:(left>0.05?'Cut '+Math.round(pc)+'% done – '+f3(left)+' m left':'Cut complete – at design')};r('Point type','Cut','#ff5d5d');r('Total cut (NGL → design)',f3(tot)+' m');r('Cut done',f3(Math.max(0,tot-left))+' m');r('Cut still to take',left>0.05?f3(left)+' m':'0 – at design','#ff5d5d');r('Ground now',f3(cur));
     r('Status',left>0.05?PST.cut[0]:PST.done[0],left>0.05?PST.cut[1]:PST.done[1]);if(left>0.05)steps.push({t:'next',nm:'Cut to design',sub:'take '+f3(left)+' m – with the final / end cutting request',w:'next'});else if(H.length)steps.push({t:'ok',nm:'Cut to design',sub:'at design',w:''})}
   const C={fin:['▶','#ffd36b','rgba(255,211,107,.16)'],ok:['✓','#3ecf8e','rgba(31,157,85,.16)'],same:['=','#ffd36b','rgba(255,211,107,.14)'],down:['↓','#ff5d5d','rgba(255,93,93,.14)'],next:['▶','#5aa2ff','rgba(42,123,255,.16)'],todo:['○','#6b7a90','rgba(255,255,255,.04)']};
@@ -7029,8 +7029,10 @@ function ptCard(hit){const box=$('#mapInfo');PTSEL={e:hit.e,n:hit.n};const p=hit
   r('Easting (E)',hit.e.toFixed(3));r('Northing (N)',hit.n.toFixed(3));if(p&&p.z!=null)r('Level (Z) – this WIR',(+p.z).toFixed(3));
   if(i>=0){if(dI===dI){r('Design'+(X?' (IFC point)':''),dI.toFixed(3));if(p&&p.z!=null){const dd=dI-p.z;r(dd>0?'Fill to design':'Cut to design',(dd<0?'−':'')+Math.abs(dd).toFixed(3),dd>0?'#3ecf8e':'#ff5d5d')}}r('NGL'+(X&&X.g===X.g?' (IFC point)':''),gI.toFixed(3));if(B.A[i]>=0)r('Area',K.areas[B.A[i]].name)}
   if(p&&p.sv)r('Surveyed',(p.sv.wir?wirNo(p.sv)+' · ':'')+kindName(p.sv.kind,p.sv.layer)+' · '+dmy(p.sv.date));
-  let hist=null,stepEl=null;{const LB=ptLayerBlock(i,X);if(LB){rows.push(...LB.rows);stepEl=LB.stepEl}}
-  box.replaceChildren(...[h('button',{class:'x',onclick:()=>{box.style.display='none';PTSEL=null;draw()}},'×'),h('b',{style:'font-size:14px'},p&&p.id!=null?'Point '+p.id:'Corner '+(hit.k+1)),h('div',{class:'kv',style:'font-size:12.5px;margin-top:6px'},...rows),stepEl,hist,
+  let hist=null,stepEl=null,edgeEl=null;{const SS=shotSubs(hit.e,hit.n);let sa=hit.sa||(p&&p.sv?survSub(p.sv):null);if(!sa&&SS.length)sa=SS[0];const SH=SS.length>1&&sa?shotHist(hit.e,hit.n,sa):null;
+    if(SS.length>1&&sa){r('Sub-area',sa.name,'#ffd36b');edgeEl=h('div',{style:'margin:6px 0;padding:6px 8px;border-radius:8px;border:1px solid #ffb703;background:rgba(255,183,3,.10);font-size:12px'},h('b',{style:'color:#ffd36b'},'⚠ Shared edge point'),' – this point is surveyed in '+SS.length+' sub-areas. The record below is only '+sa.name+'.',h('div',{class:'row',style:'gap:5px;margin-top:5px;flex-wrap:wrap'},...SS.map(q=>h('button',{class:'btn sm'+(q===sa?' pri':''),onclick:()=>ptCard(Object.assign({},hit,{sa:q}))},q.name))))}
+    const LB=ptLayerBlock(i,X,SH);if(LB){rows.push(...LB.rows);stepEl=LB.stepEl}}
+  box.replaceChildren(...[h('button',{class:'x',onclick:()=>{box.style.display='none';PTSEL=null;draw()}},'×'),h('b',{style:'font-size:14px'},p&&p.id!=null?'Point '+p.id:'Corner '+(hit.k+1)),h('div',{class:'kv',style:'font-size:12.5px;margin-top:6px'},...rows),edgeEl,stepEl,hist,
     DRAW&&!DRAW.lock&&hit.k!=null?h('button',{class:'btn sm',style:'margin-top:8px;color:#ff5d5d',onclick:()=>{DRAW.pts.splice(hit.k,1);box.style.display='none';PTSEL=null;drawBar();draw()}},'Remove this corner'):null].filter(Boolean));
   {const db=$('#drawBar');box.style.marginTop=DRAW&&db?(db.offsetHeight+8)+'px':''}box.style.display='block';draw()}
 
@@ -8287,6 +8289,15 @@ function flSubPick(ai,re){const L=subs().filter(q=>(ai==null||subOf(q)===ai)&&q.
   return h('span',{},'▸ Sub-area: ',h('select',{onchange:e=>{const v=e.target.value;FLP=null;if(!v){FLS=''}else{const q=subs().find(x=>x.id===v);if(q){FLA=subOf(q);FLS=q.id}}re()}},h('option',{value:''},L.length?'— none (whole main area) —':'— no sub-area yet —'),...L.map(q=>h('option',{value:q.id,selected:!!cs&&cs.id===q.id},q.name))))}
 function flArea(){if(FLA!=null&&K.areas[FLA])return FLA;return FLA=adArea()}
 /* every survey level at one design point, oldest first */
+/* every WIR shot at one spot (same E/N), oldest first – optionally only the WIRs of one sub-area */
+function shotHist(e,n,sa){const out=[],SV=surveys().filter(s=>s.kind!=='waste'&&s.kind!=='other').slice().sort((a,b)=>(a.date||'').localeCompare(b.date||'')||(a.wir||0)-(b.wir||0));
+  for(const s of SV){if(sa&&survSub(s)!==sa)continue;const P=PTS[s.id];if(!P)continue;const T=P.E?P:null,len=T?T.E.length:P.length;for(let t=0;t<len;t++){const pe=T?T.E[t]:P[t].e,pn=T?T.N[t]:P[t].n;if(Math.abs(pe-e)<0.06&&Math.abs(pn-n)<0.06){out.push({s,z:+(T?T.Z[t]:P[t].z)});break}}}return out}
+function shotSubs(e,n){const S=new Map();for(const x of shotHist(e,n)){const q=survSub(x.s);if(q)S.set(q.id,q)}return [...S.values()]}
+/* previous level of each shot of a WIR, taken from the earlier WIRs of the SAME sub-area (edge points shared by two sub-areas keep their own record) */
+const SPV={};function samePrev(s){const sa=survSub(s);if(!sa)return null;const k=s.id+'|'+surveys().length+'|'+(M.su||0);if(SPV[k])return SPV[k];const M_=new Map();
+  const SV=surveys().filter(x=>x.id!==s.id&&survSub(x)===sa&&x.kind!=='waste'&&x.kind!=='other'&&((x.date||'')<(s.date||'')||((x.date||'')===(s.date||'')&&(x.wir||0)<(s.wir||0)))).sort((a,b)=>(a.date||'').localeCompare(b.date||'')||(a.wir||0)-(b.wir||0));
+  for(const x of SV){const P=PTS[x.id];if(!P)continue;const T=P.E?P:null,len=T?T.E.length:P.length;for(let t=0;t<len;t++){const key=Math.round((T?T.E[t]:P[t].e)*20)+'|'+Math.round((T?T.N[t]:P[t].n)*20);const z=+(T?T.Z[t]:P[t].z);M_.set(key,{z,prep:x.kind==='prep'?z:(M_.get(key)||{}).prep})}}
+  return SPV[k]=M_}
 function ptHistory(i){const out=[],SV=surveys().filter(s=>s.kind!=='waste').slice().sort((a,b)=>(a.date||'').localeCompare(b.date||'')||(a.wir||0)-(b.wir||0));
   for(const s of SV){const P=PTS[s.id];if(!P)continue;let hit=null;try{for(const [j,z] of cover(P))if(j===i){hit=z;break}}catch(e){}if(hit!=null)out.push({s,z:hit})}return out}
 function ptLayers(i,Z){const z=Z[i],g=G[i],lt=LT(),pz=prepLevel(i),ln=layersNeeded(i,Z),ld=layersDone(i,Z),H=ptHistory(i),R=[];
