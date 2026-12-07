@@ -1810,8 +1810,12 @@ function cover(pts){const T=pts.E?pts:null,len=T?T.E.length:pts.length;if(!len)r
   for(let t=0;t<len;t++){const e=T?T.E[t]:pts[t].e,n=T?T.N[t]:pts[t].n;const k=Math.floor(e/C)*1e7+Math.floor(n/C);let a=H.get(k);if(!a){a=[];H.set(k,a)}a.push(t);if(e<e0)e0=e;if(e>e1)e1=e;if(n<n0)n0=n;if(n>n1)n1=n}
   const ge=t=>T?T.E[t]:pts[t].e,gn=t=>T?T.N[t]:pts[t].n,gz=t=>T?T.Z[t]:pts[t].z;
   const out=[];for(let gx=Math.floor((e0-8)/GS);gx<=Math.floor((e1+8)/GS);gx++)for(let gy=Math.floor((n0-8)/GS);gy<=Math.floor((n1+8)/GS);gy++){const l=B.grid.get(gx*200000+gy);if(!l)continue;
-    for(const i of l){const e=B.E[i],n=B.N[i],cx=Math.floor(e/C),cy=Math.floor(n/C);let bd=R2,bt=-1;for(let a=-1;a<=1;a++)for(let c=-1;c<=1;c++){const q=H.get((cx+a)*1e7+cy+c);if(!q)continue;for(const t of q){const d=(ge(t)-e)**2+(gn(t)-n)**2;if(d<=bd){bd=d;bt=t}}}if(bt>=0)out.push([i,gz(bt)])}}
+    for(const i of l){const e=B.E[i],n=B.N[i],cx=Math.floor(e/C),cy=Math.floor(n/C);let bd=R2,bt=-1;for(let a=-1;a<=1;a++)for(let c=-1;c<=1;c++){const q=H.get((cx+a)*1e7+cy+c);if(!q)continue;for(const t of q){const d=(ge(t)-e)**2+(gn(t)-n)**2;if(d<=bd){bd=d;bt=t}}}if(bt>=0)out.push([i,gz(bt),bt])}}
   return out}
+/* final / end cutting follow the design surface and preparation follows the NGL: a grid cell takes the shot's offset from that surface, not its raw level (no false 'cut left' / 'fill left' on slopes between the shots) */
+function coverS(s,P){const C=cover(P);if(!s||!(s.kind==='final'||s.kind==='cut'||s.kind==='prep'))return C;const T=P.E?P:null,ge=t=>T?T.E[t]:P[t].e,gn=t=>T?T.N[t]:P[t].n,des=s.kind!=='prep',Zd=des?(DZ[designFor(s.date).id]||B.Z):null,ref=new Map();
+  const rAt=t=>{if(ref.has(t))return ref.get(t);const e=ge(t),n=gn(t);let v=NaN;const X=exactAt(e,n);if(X)v=des?X.d:X.g;if(!(v===v)){const j=nearestBase(e,n,60);if(j>=0)v=des?Zd[j]:G[j]}ref.set(t,v);return v};
+  for(const q of C){const r=rAt(q[2]),c=des?Zd[q[0]]:G[q[0]];if(r===r&&c===c&&Math.abs(c-r)<3)q[1]=c+(q[1]-r)}return C}
 const nPts=P=>P?(P.E?P.E.length:P.length):0;
 /* ---------- reading point files and surfaces (CSV / TXT / LandXML TIN) ---------- */
 function toTyped(P){const n=P.length,o={E:new Float64Array(n),N:new Float64Array(n),Z:new Float32Array(n)};for(let i=0;i<n;i++){o.E[i]=P[i].e;o.N[i]=P[i].n;o.Z[i]=P[i].z}return o}
@@ -1873,7 +1877,7 @@ async function rebuild(){
   // preparation = NGL - 0.30 m; layer 1 is built on the preparation level, layer 2 on layer 1 … up to the final design level
   CUR=new Float32Array(G);LOW=new Float32Array(G);PZ=new Float32Array(B.n).fill(NaN);LL=new Uint8Array(B.n);LAST=new Array(B.n);LKIND=new Uint8Array(B.n);PREP=new Uint8Array(B.n);const KI={prep:1,fill:2,cut:3,final:4,waste:5,other:6};
   const SV=surveys().slice().sort((a,b)=>(a.date||'').localeCompare(b.date||'')||(a.wir||0)-(b.wir||0)),tol=M.tol||0.1,Zd=B.Z;
-  for(const s of SV){const C=cover(await ptsOf(s.id));let vf=0,vc=0;const T={n:0,sum:0,min:1e9,max:-1e9,on:0,hi:0,lo:0,thick:0,prevPrep:0,prevLay:0,L:{}};
+  for(const s of SV){const C=coverS(s,await ptsOf(s.id));let vf=0,vc=0;const T={n:0,sum:0,min:1e9,max:-1e9,on:0,hi:0,lo:0,thick:0,prevPrep:0,prevLay:0,L:{}};
     for(const [i,z] of C){const prev=CUR[i],dz=(z-prev)*B.C[i];if(dz>0)vf+=dz;else vc-=dz;
       if(s.kind==='fill'||s.kind==='final'){const base=PZ[i]===PZ[i]?PZ[i]:G[i]-PD(),L=s.kind==='final'?99:(s.layer||LL[i]+1),tgt=Math.min(base+LT()*L,Zd[i]===Zd[i]?Zd[i]:1e9);
         const th=z-prev;T.n++;T.sum+=th;if(th<T.min)T.min=th;if(th>T.max)T.max=th;if(th>LT()+tol)T.thick++;if(LL[i]===0)T.prevPrep++;else T.prevLay++;
@@ -2780,7 +2784,7 @@ function gradeBar(arr){const tot=arr.reduce((a,b)=>a+b,0);if(!tot)return h('div'
 let repKind=lsGet('as2_rk','day'),repDay=today(),repMon=today().slice(0,7);
 function stateAt(last){const S0={CUR:new Float32Array(G),LL:new Uint8Array(B.n),PZ:new Float32Array(B.n).fill(NaN)};
   const SV=surveys().filter(s=>(s.date||'')<=last).sort((a,b)=>(a.date||'').localeCompare(b.date||'')||(a.wir||0)-(b.wir||0));
-  for(const s of SV){const P=PTS[s.id];if(!P)continue;for(const [i,z] of cover(P)){if(s.kind==='prep')S0.PZ[i]=z;if(s.kind==='fill'){const nl=s.layer||S0.LL[i]+1;if(nl>S0.LL[i])S0.LL[i]=Math.min(250,nl);if(S0.PZ[i]!==S0.PZ[i])S0.PZ[i]=G[i]-PD()}S0.CUR[i]=z}}
+  for(const s of SV){const P=PTS[s.id];if(!P)continue;for(const [i,z] of coverS(s,P)){if(s.kind==='prep')S0.PZ[i]=z;if(s.kind==='fill'){const nl=s.layer||S0.LL[i]+1;if(nl>S0.LL[i])S0.LL[i]=Math.min(250,nl);if(S0.PZ[i]!==S0.PZ[i])S0.PZ[i]=G[i]-PD()}S0.CUR[i]=z}}
   return S0}
 function withState(S0,fn){const k=[CUR,LL,PZ];CUR=S0.CUR;LL=S0.LL;PZ=S0.PZ;try{return fn()}finally{CUR=k[0];LL=k[1];PZ=k[2]}}
 function repMap(worked,Z,W,bb,title){W=W||1500;const Hh=Math.round(W*0.62),cv=document.createElement('canvas');cv.width=W;cv.height=Hh;const x=cv.getContext('2d');x.fillStyle='#0b0e10';x.fillRect(0,0,W,Hh);
@@ -3781,7 +3785,7 @@ function hull(P){const p=P.slice().sort((a,b)=>a[0]-b[0]||a[1]-b[1]);if(p.length
 function ptsEN(s){const P=PTS[s.id];if(!P)return [];const T=P.E?P:null,n=T?T.E.length:P.length,o=[],st=Math.max(1,Math.floor(n/4000));for(let t=0;t<n;t+=st)o.push(T?[T.E[t],T.N[t]]:[P[t].e,P[t].n]);return o}
 const wirNo=s=>s.wir?'WIR '+String(s.wir).padStart(4,'0'):'Survey '+dmy(s.date);
 /* the results of one survey, like a WIR check: points, area, executed volumes, thickness, levels against the design, what is left */
-function survStats(s){cacheChk();if(SSC[s.id])return SSC[s.id];const P=PTS[s.id];if(!P)return null;const C=cover(P),Z=DZ[designFor(s.date).id]||DZ[activeDesign().id],S0=prevState(s.date),tol=M.tol||0.1;
+function survStats(s){cacheChk();if(SSC[s.id])return SSC[s.id];const P=PTS[s.id];if(!P)return null;const C=coverS(s,P),Z=DZ[designFor(s.date).id]||DZ[activeDesign().id],S0=prevState(s.date),tol=M.tol||0.1;
   const o={n:nPts(P),cells:C.length,m2:0,vf:0,vc:0,tmin:1e9,tmax:-1e9,tsum:0,tn:0,dmin:1e9,dmax:-1e9,on:0,fl:0,cl:0,cutN:0,cutMv:0,cellsT:0,areas:{},subs:{}};
   for(const [i,z] of C){const c=B.C[i],prev=S0.CUR[i],d=z-prev;o.m2+=c;if(d>0)o.vf+=d*c;else o.vc-=d*c;
     if(s.kind==='fill'||s.kind==='final'){if(d<o.tmin)o.tmin=d;if(d>o.tmax)o.tmax=d;o.tsum+=d;o.tn++}
@@ -3843,7 +3847,7 @@ function repData(){let R=repRange();const D=designFor(R.d1),Z=DZ[D.id],SG=scopeG
   const worked=new Set();if(SG){if(SG.ai>=0)worked.add(SG.ai)}else for(const s of inP){const P=PTS[s.id];if(!P)continue;for(const [i] of cover(P))if(B.A[i]>=0)worked.add(B.A[i])}
   const TST=SG?SG.test:()=>true,S1=stAt(R.d1),tot=withState(S1,()=>qtyOf(TST,Z));tot.gF=withState(S1,()=>groupSum(TST,Z)).gF;
   /* volumes of a survey, only the part inside this area / sub-area */
-  const part=s=>{if(!SG){const st=STAT[s.id]||{vf:0,vc:0},o=s.kind==='prep'?survStats(s):null;return {vf:st.vf,vc:st.vc,m2:o?o.m2:0}}const P=PTS[s.id];const r={vf:0,vc:0,m2:0};if(!P)return r;const S0=prevState(s.date);for(const [i,z] of cover(P)){if(!SG.test(i))continue;const c=B.C[i],d=z-S0.CUR[i];if(d>0)r.vf+=d*c;else r.vc-=d*c;r.m2+=c}return r};
+  const part=s=>{if(!SG){const st=STAT[s.id]||{vf:0,vc:0},o=s.kind==='prep'?survStats(s):null;return {vf:st.vf,vc:st.vc,m2:o?o.m2:0}}const P=PTS[s.id];const r={vf:0,vc:0,m2:0};if(!P)return r;const S0=prevState(s.date);for(const [i,z] of coverS(s,P)){if(!SG.test(i))continue;const c=B.C[i],d=z-S0.CUR[i];if(d>0)r.vf+=d*c;else r.vc-=d*c;r.m2+=c}return r};
   const AR=[...worked].filter(ai=>!K.areas[ai].w).map(ai=>({ai,a:K.areas[ai],o:withState(S1,()=>groupSum(i=>B.A[i]===ai,Z))})).sort((x,y)=>x.a.name.localeCompare(y.a.name,undefined,{numeric:true}));
   const SU=[];{const seen=new Set();for(const s of inP){const sb=survSub(s);if(!sb||!sb.c||sb.c.length<3||seen.has(sb.id))continue;if(SG&&SG.sub&&SG.sub.id===sb.id)continue;seen.add(sb.id);const ai=subOf(sb);SU.push({ai,sub:sb,a:{name:'↳ '+sb.name+' ('+(ai>=0?K.areas[ai].name:sb.area)+')',zone:ai>=0?K.areas[ai].zone:''},o:withState(S1,()=>groupSum(subTest(sb),Z))})}}
   let vf=0,vc=0,prepM2=0,waste=0;const day={};for(const s of inP){const q=part(s);if(s.kind==='waste')waste+=q.vc;else{vf+=q.vf;vc+=q.vc;day[s.date]=(day[s.date]||0)+q.vf}if(s.kind==='prep')prepM2+=q.m2}
@@ -4198,7 +4202,7 @@ function despike(R){let C=R.slice();for(let pass=0;pass<6;pass++){let ch=false;c
 
 
 /* ============================== VERSION AND UPDATE ============================== */
-const APPV='19.1',APPD='1 Dec 2026';
+const APPV='19.3',APPD='1 Dec 2026';
 const cmpV=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d}return 0};
 async function doUpdate(){toast('Updating…');try{for(const k of await caches.keys())if(k.startsWith(MSA?'msa-':'as2-'))await caches.delete(k)}catch(e){}try{const r=await navigator.serviceWorker.getRegistration(MSA?'./':'./alomaier');if(r)await r.update()}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function checkUpdate(manual){if(location.protocol==='file:'&&!manual)return;if(!navigator.onLine){if(manual)toast('No internet – cannot check now');return}
@@ -7943,8 +7947,8 @@ function heatLegend(){const stops=[['> +1.50','fill'],['+1.00 – +1.50',''],['+
 /* ---------- top numbers strip (big screens) ---------- */
 function atlasKpi(){const el=$('#atlasKpi');if(!el||!ready)return;const D=DZ[activeDesign().id];let nD=0;for(let i=0;i<B.n;i++)if(D[i]===D[i])nD++;
   const q=qtyOf(()=>true,D),nW=surveys().filter(s=>s.wir).length,nA=K.areas.filter(a=>!a.w).length,nP=Object.keys(K.phases||{}).length||4;
-  const T=[['📍','IFC design points',fmt(nD),''],['▦','Areas',nA,''],LG?['◫','Sub-areas',subs().length,'']:['◫','Phases',nP,''],['🗎','WIR records',nW,''],['Σ','Total cut',fmt(Math.round(q.cR))+' m³','c'],['Σ','Total fill',fmt(Math.round(q.fR))+' m³','f'],['⚖','Net (fill − cut)',(q.fR-q.cR>=0?'+':'')+fmt(Math.round(q.fR-q.cR))+' m³','n'],['✓','Fill done',fmt(Math.round(q.fD))+' m³ ('+(q.fR>0?(q.fD/q.fR*100).toFixed(1):'0')+'%)','d'],['⏳','Fill left',fmt(Math.round(Math.max(0,q.fR-q.fD)))+' m³ ('+(q.fR>0?((q.fR-q.fD)/q.fR*100).toFixed(1):'0')+'%)','l']];
-  el.replaceChildren(...T.map(([i,t,v,c])=>h('div',{class:'ak '+c},h('span',{class:'ai'},i),h('div',{},h('small',{},t),h('b',{},String(v))))))}
+  const T=[['📍','IFC design points',fmt(nD),''],['▦','Areas',nA,''],LG?['◫','Sub-areas',subs().length,'']:['◫','Phases',nP,''],['🗎','WIR records',nW,''],['Σ','Total cut',fmt(Math.round(q.cR))+' m³','c'],['Σ','Total fill',fmt(Math.round(q.fR))+' m³','f'],['⚖','Net (fill − cut)',(q.fR-q.cR>=0?'+':'')+fmt(Math.round(q.fR-q.cR))+' m³','n'],['✓','Fill done · left',fmt(Math.round(q.fD))+' m³ ('+(q.fR>0?(q.fD/q.fR*100).toFixed(1):'0')+'%)','d','left '+fmt(Math.round(Math.max(0,q.fR-q.fD)))+' m³'],['⛏','Cut done · left',fmt(Math.round(q.cD))+' m³ ('+(q.cR>0?(q.cD/q.cR*100).toFixed(1):'0')+'%)','l','left '+fmt(Math.round(Math.max(0,q.cR-q.cD)))+' m³']];
+  el.replaceChildren(...T.map(([i,t,v,c,v2])=>h('div',{class:'ak '+c},h('span',{class:'ai'},i),h('div',{},h('small',{},t),h('b',{},String(v)),v2?h('small',{style:'display:block;opacity:.85;margin-top:1px'},v2):''))))}
 
 /* ============================== v8.4 – Layer control, RL audit, area progress (Gantt) ============================== */
 /* ---------- layer control of any group (area / sub-area / zone / phase) ---------- */
@@ -9047,7 +9051,7 @@ function atlasDash2(){AMS=false;const Z=DZ[activeDesign().id],ai=adArea(),a0=K.a
     trk:'<svg width="56" height="56" viewBox="0 0 24 24" fill="#2fe05a" stroke="#0b5" stroke-width=".6"><path d="M1 7h13v8H1z"/><path d="M14 10h4l3 3v2h-7z"/><circle cx="5" cy="17" r="2" fill="#0d3"/><circle cx="17" cy="17" r="2" fill="#0d3"/><path d="M3 7 Q7 3 12 7" fill="#2fe05a"/></svg>',
     sig:'<svg width="50" height="50" viewBox="0 0 24 24"><text x="12" y="20" text-anchor="middle" font-size="22" font-weight="800" fill="#b06cff" font-family="serif">Σ</text></svg>'};
   const ring=(p,sz,lab)=>`<svg width="${sz}" height="${sz}" viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" stroke="#ffd36b" stroke-opacity=".35" stroke-width="12" fill="none"/><circle cx="50" cy="50" r="40" stroke="#2fd47a" stroke-width="12" fill="none" stroke-dasharray="${(p*251.3).toFixed(1)} 251.3" transform="rotate(-90 50 50)" stroke-linecap="round"/><circle cx="50" cy="50" r="40" stroke="#ffd36b" stroke-width="12" fill="none" stroke-dasharray="0 ${(p*251.3).toFixed(1)} ${((1-p)*251.3).toFixed(1)}" transform="rotate(-90 50 50)"/><text x="50" y="57" text-anchor="middle" fill="#fff" font-size="22" font-weight="800" font-family="system-ui">${Math.round(p*100)}%</text></svg>`;
-  const kps=h('div',{class:'akp2'},kp('k1',IC.lay,'Total Area',f0(q.m2)+' m²'),kp('k2',IC.exc,'Total Cut',f2(q.cD)+' m³','of '+f0(q.cR)),kp('k3',IC.trk,'Total Fill',f2(q.fD)+' m³','of '+f0(q.fR)),kp('k4',IC.sig,'Net (Fill – Cut)',(q.fD-q.cD>=0?'+':'')+f2(q.fD-q.cD)+' m³'),
+  const kps=h('div',{class:'akp2'},kp('k1',IC.lay,'Total Area',f0(q.m2)+' m²'),kp('k2',IC.exc,'Cut done',f2(q.cD)+' m³','of '+f0(q.cR)+' · left '+f0(Math.max(0,q.cR-q.cD))),kp('k3',IC.trk,'Fill done',f2(q.fD)+' m³','of '+f0(q.fR)+' · left '+f0(Math.max(0,q.fR-q.fD))),kp('k4',IC.sig,'Net (Fill – Cut)',(q.fD-q.cD>=0?'+':'')+f2(q.fD-q.cD)+' m³'),
     h('div',{class:'ab ak2 k5'},h('span',{html:ring(pc,74)}),h('div',{},h('small',{},'Progress'),h('small',{},'Fill Completed'),h('b',{style:'color:#ffd36b'},(pc*100).toFixed(1)+' %'))));
   /* master points */
   const I=[];for(let i=0;i<B.n;i++)if(T(i)&&Z[i]===Z[i]&&G[i]===G[i])I.push(i);const st=Math.max(1,Math.floor(I.length/6)),MP=I.filter((_,k)=>k%st===0).slice(0,6);
@@ -9079,9 +9083,9 @@ function atlasDash2(){AMS=false;const Z=DZ[activeDesign().id],ai=adArea(),a0=K.a
   let fp=0,cp=0,dsum=0,dn=0;for(const i of I){const d=Z[i]-G[i];if(d>0){fp++;dsum+=d;dn++}else if(d<0)cp++}
   const ps=box('aps','stk','Points','',null,[h('table',{class:'akv'},h('tr',{},h('td',{},'Total Points'),h('td',{},':'),h('td',{},fmt(I.length))),h('tr',{},h('td',{},'Fill Points'),h('td',{},':'),h('td',{},fmt(fp))),h('tr',{},h('td',{},'Cut Points'),h('td',{},':'),h('td',{},fmt(cp))))]);
   const qs=box('aqs','lay','Quantities','',null,[h('table',{class:'akv'},h('tr',{},h('td',{},'Total Fill'),h('td',{},':'),h('td',{},h('span',{class:'vg'},f0(qa.fR)+' m³'))),h('tr',{},h('td',{},'Total Cut'),h('td',{},':'),h('td',{},h('span',{class:'vr'},f0(qa.cR)+' m³'))),h('tr',{},h('td',{},'Net (Fill – Cut)'),h('td',{},':'),h('td',{},h('b',{style:'color:#ffd36b;white-space:nowrap'},(qa.fR-qa.cR>=0?'+':'')+f0(qa.fR-qa.cR)+' m³'))),h('tr',{},h('td',{},'Avg. Fill Depth'),h('td',{},':'),h('td',{},dn?(dsum/dn).toFixed(3)+' m':'–')))]);
-  const fpb=box('afpg','exc','Fill Progress','',null,[h('div',{class:'afpw'},h('span',{html:ring(pca,70)}),h('table',{class:'akv'},h('tr',{},h('td',{},'Completed Fill'),h('td',{},':'),h('td',{},f0(qa.fD)+' m³')),h('tr',{},h('td',{},'Remaining Fill'),h('td',{},':'),h('td',{},f0(Math.max(0,qa.fR-qa.fD))+' m³')),h('tr',{},h('td',{},'Progress'),h('td',{},':'),h('td',{},(pca*100).toFixed(1)+' %'))))]);
+  const pcc=qa.cR>0?Math.min(1,qa.cD/qa.cR):0;const fpb=box('afpg','exc','Fill & Cut Progress','',null,[h('div',{class:'afpw'},h('span',{html:ring(pca,70)}),h('table',{class:'akv'},h('tr',{},h('td',{},'Completed Fill'),h('td',{},':'),h('td',{},f0(qa.fD)+' m³')),h('tr',{},h('td',{},'Remaining Fill'),h('td',{},':'),h('td',{},f0(Math.max(0,qa.fR-qa.fD))+' m³')),h('tr',{},h('td',{},'Progress'),h('td',{},':'),h('td',{},(pca*100).toFixed(1)+' %')))),qa.cR>0.5?h('div',{class:'afpw',style:'margin-top:8px;border-top:1px solid rgba(255,255,255,.08);padding-top:8px'},h('span',{html:ring(pcc,70).replace(/#2fd47a/g,'#ff6b6b')}),h('table',{class:'akv'},h('tr',{},h('td',{},'Completed Cut'),h('td',{},':'),h('td',{},f0(qa.cD)+' m³')),h('tr',{},h('td',{},'Remaining Cut'),h('td',{},':'),h('td',{},f0(Math.max(0,qa.cR-qa.cD))+' m³')),h('tr',{},h('td',{},'Progress'),h('td',{},':'),h('td',{},(pcc*100).toFixed(1)+' %')))):'']);
   /* gantt */
-  const SV=surveys().filter(s=>s.kind==='fill'&&s.layer&&((STAT[s.id]&&STAT[s.id].areas&&Object.keys(STAT[s.id].areas).map(Number).includes(ai))||(survArea(s)||'').toUpperCase().includes(a0.name.toUpperCase()))).filter(s=>{if(!sb)return true;if(s.sa===sb.id)return true;try{return survRows(s,T).length>0}catch(e){return false}});
+  const SV=surveys().filter(s=>s.kind==='fill'&&s.layer&&((STAT[s.id]&&STAT[s.id].areas&&Object.keys(STAT[s.id].areas).map(Number).includes(ai))||(()=>{try{return survRows(s,i=>B.A[i]===ai).length>0}catch(e){return false}})())).filter(s=>{if(!sb)return true;if(s.sa===sb.id)return true;try{return survRows(s,T).length>0}catch(e){return false}});
   const GR=LS.slice(0,6).map(r=>{const L=SV.filter(s=>+s.layer===r.k).map(s=>s.date).sort();return {k:r.k,p:r.p,d0:L[0]||'',d1:r.p>=0.99&&L.length?L[L.length-1]:''}});const lastD=SV.map(s=>s.date).sort().pop()||today(),ym=lastD.slice(0,7),[yy,mm]=ym.split('-').map(Number),nd=new Date(yy,mm,0).getDate(),d0=Math.max(1,Math.min(nd-15,+lastD.slice(8,10)-10)),days=Array.from({length:16},(_,k)=>d0+k).filter(d=>d<=nd);
   const gt=box('agt','lay','Layer Progress',' (Gantt Chart)',h('div',{class:'agl'},h('span',{},h('i',{style:'background:#1fae4b'}),'Completed'),h('span',{},h('i',{style:'background:#f2b705'}),'In Progress'),h('span',{},h('i',{style:'background:#c9d6ee'}),'Pending')),
     [h('div',{class:'atw'},h('table',{class:'atb2 agtt'},h('tr',{},h('th',{},'Layer'),h('th',{},'Thickness'),h('th',{},'Start Date'),h('th',{},'End Date'),h('th',{},'Progress'),h('th',{colspan:days.length,class:'agm'},MON[mm-1]+' '+yy)),h('tr',{},h('th',{}),h('th',{}),h('th',{}),h('th',{}),h('th',{}),...days.map(d=>h('th',{class:'agd'},String(d)))),
