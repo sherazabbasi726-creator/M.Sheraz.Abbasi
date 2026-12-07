@@ -1,6 +1,6 @@
 // M.S Abbasi Survey Atlas – Logistics Area offline helper: keeps the app, its icons and the 3D / photo-reader libraries on the phone.
 // Live data (Firebase) and satellite tiles are never cached here.
-const CACHE = 'msal-v39';
+const CACHE = 'msal-v41';
 const CORE = ['./index.html', './msa.webmanifest', '../alomaier-192.png', '../alomaier-512.png', '../alomaier-180.png', '../three.min.js', '../jspdf.umd.min.js', '../jspdf.plugin.autotable.min.js', '../xlsx.full.min.js'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => Promise.all(CORE.map(u => c.add(u).catch(() => null)))).then(() => self.skipWaiting()));
