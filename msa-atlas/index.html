@@ -4202,7 +4202,7 @@ function despike(R){let C=R.slice();for(let pass=0;pass<6;pass++){let ch=false;c
 
 
 /* ============================== VERSION AND UPDATE ============================== */
-const APPV='19.9',APPD='8 Dec 2026';
+const APPV='20.0',APPD='8 Dec 2026';
 const cmpV=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d}return 0};
 async function doUpdate(){toast('Updating…');try{for(const k of await caches.keys())if(k.startsWith(MSA?'msa-':'as2-'))await caches.delete(k)}catch(e){}try{const r=await navigator.serviceWorker.getRegistration(MSA?'./':'./alomaier');if(r)await r.update()}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function checkUpdate(manual){if(location.protocol==='file:'&&!manual)return;if(!navigator.onLine){if(manual)toast('No internet – cannot check now');return}
@@ -8825,7 +8825,7 @@ function atlasRepCard(){const ai=ARA!=null?ARA:adArea(),msg=h('span',{class:'mut
   const go=async()=>{msg.textContent='Making the PDF…';try{await atlasPdf(ARK,+ar.value,ARK==='month'?(dt.value+'-15'):dt.value);msg.textContent='Done'}catch(e){console.error(e);msg.textContent='Could not make the PDF: '+e.message}};
   return h('div',{class:'card',style:'border-color:#d9a934'},h('div',{class:'ct'},h('h3',{},'⭐ Survey Atlas report (PDF)'),h('span',{class:'mut',style:'font-size:11px'},'prepared by '+ARP.by.replace('Survey Eng. ','')+' · sent to '+ARP.to)),
     h('div',{class:'mut',style:'font-size:12.5px;margin-bottom:8px'},'2-page A4 report for one area: site map, grading map with contours, key quantities, cumulative progress, layer progress, charts, IFC comparison, survey data, boundary corners, remarks.'),
-    kind,h('div',{class:'row',style:'gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center'},ar,dt,h('button',{class:'btn pri',onclick:go},'📄 Make PDF / share'),msg))}
+    kind,h('label',{class:'row',style:'gap:6px;align-items:center;font-size:12.5px;margin-top:8px;cursor:pointer'},h('input',{type:'checkbox',checked:lsGet('as2_arwir','1')==='1',onchange:e=>lsSet('as2_arwir',e.target.checked?'1':'0')}),'Add all WIRs of this area with their survey points'),h('div',{class:'row',style:'gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center'},ar,dt,h('button',{class:'btn pri',onclick:go},'📄 Make PDF / share'),msg))}
 
 /* ============================== v9.4 – Grading analysis + Volumes & Reports dashboard ============================== */
 let GAQ='',GAPG=0;
@@ -9034,7 +9034,7 @@ function repAtlasView(){const A=repAtlasArgs(),per=arRange(A.kind,A.d)[2];
   const pages=h('div',{class:'rav-pg'},h('div',{class:'rav-wait'},h('span',{class:'rav-spin'}),'Making the Survey Atlas report…'));
   const box=h('div',{class:'adash rav'},
     h('div',{class:'rav-hd'},h('div',{},h('div',{class:'rav-t'},'⭐ '+ARKN[A.kind]),h('div',{class:'rav-s'},A.sc.name+(A.sc.sub?' · '+A.sc.zone:A.sc.zone&&!A.sc.all?' · '+A.sc.zone:'')+'  ·  '+per)),
-      h('div',{class:'rav-who'},h('div',{},'Prepared by ',h('b',{},ARP.by)),h('div',{},'Sent to ',h('b',{},ARP.to)))),rxBar(),pages,rxBar(),
+      h('div',{class:'rav-who'},h('div',{},'Prepared by ',h('b',{},ARP.by)),h('div',{},'Sent to ',h('b',{},ARP.to)))),h('label',{class:'row',style:'gap:6px;align-items:center;font-size:12.5px;margin:4px 0 6px;cursor:pointer'},h('input',{type:'checkbox',checked:lsGet('as2_arwir','1')==='1',onchange:e=>{lsSet('as2_arwir',e.target.checked?'1':'0');RAB.k='';try{rRep()}catch(x){}}}),'Add all WIRs of this area with their survey points (extra pages)'),rxBar(),pages,rxBar(),
     h('div',{class:'rav-ft'},'This is exactly the PDF that Send / WhatsApp / E-mail / PDF / Print will make ('+(A.kind==='day'?'1 page, A4 portrait':A.kind==='area'?'2 pages, A4 landscape':'1 page, A4 landscape')+').'));
   (async()=>{try{const b=await repAtlasBlob();if(!pages.isConnected)return;await loadPdfJs();const pdf=await pdfjsLib.getDocument({data:new Uint8Array(await b.arrayBuffer())}).promise;pages.replaceChildren();
       for(let n=1;n<=pdf.numPages;n++){const pg=await pdf.getPage(n),w=Math.min(1600,Math.max(900,(pages.clientWidth||900)*(devicePixelRatio||1)*1.2)),v0=pg.getViewport({scale:1}),vp=pg.getViewport({scale:w/v0.width});const cv=h('canvas',{class:'rav-cv'});cv.width=vp.width;cv.height=vp.height;
@@ -9184,6 +9184,30 @@ async function atlasPdfN(kind,SC,d,asBlob){const ai=SC.ai,TS=SC.test,a=SC,Z=DZ[a
     sec(6,'Remarks (Monthly)',204,112,89,77);remarks(207,123,84,62,remL());
     footer(192);
   }
+  /* ---------- appendix: every WIR of this area to date, with its survey points ---------- */
+  if(lsGet('as2_arwir','1')==='1'){const WL=SVall.slice().sort((x,y)=>(x.date||'').localeCompare(y.date||'')||(x.wir||0)-(y.wir||0)).map(s=>({s,R:rowsOf(s)})).filter(o=>o.R.length);
+    if(WL.length){const tol=M.tol||0.1,ttl='WIRs & survey points – '+aShort+' (to '+dmy(d1)+')',mt=27,pageHdr=()=>header(ttl);const f3_=v=>v===v&&v!=null?v.toFixed(3):'–',sg_=v=>v===v&&v!=null?(v>=0?'+':'')+v.toFixed(3):'–';
+      doc.addPage();pageHdr();
+      const sm=WL.map(({s,R},k)=>{const v=arShare(s,ai,SC),th=R.map(r=>r.th).filter(x=>x===x),ok=R.filter(r=>r.dt===r.dt),on=ok.filter(r=>Math.abs(r.dt)<=tol).length,bad=R.filter(r=>r.thF==='bad'||r.thF==='over'||r.thF==='under').length;
+        return [k+1,s.wir?'WIR-'+String(s.wir).padStart(4,'0'):'–',dmy(s.date),kindName(s.kind,s.layer),R.length,fmt2(v.vf),fmt2(v.vc),th.length?(th.reduce((a,b)=>a+b,0)/th.length).toFixed(3):'–',ok.length?on+' / '+ok.length:'–',bad?bad+' check':'OK',s.surveyor||'–']});
+      const T=WL.reduce((a,{s})=>{const v=arShare(s,ai,SC);a.f+=v.vf;a.c+=v.vc;return a},{f:0,c:0});
+      doc.setTextColor(...NV);doc.setFont('helvetica','bold');doc.setFontSize(9);doc.text(WL.length+' WIRs in '+aShort+' · '+fmt(WL.reduce((a,o)=>a+o.R.length,0))+' points · fill '+fmt2(T.f)+' m³ · cut '+fmt2(T.c)+' m³',6,mt+3);
+      doc.autoTable({startY:mt+6,theme:'grid',margin:{left:5,right:5,top:mt,bottom:10},head:[['#','WIR','Date','Work','Points','Fill m³','Cut m³','Avg thk (m)','On target','Thickness','Surveyor']],body:sm,
+        styles:{fontSize:PORT?6.4:7,cellPadding:1,textColor:[20,26,40],lineColor:[205,212,224],lineWidth:.15},headStyles:{fillColor:NV,textColor:255,fontStyle:'bold',halign:'center'},alternateRowStyles:{fillColor:[247,249,252]},
+        columnStyles:{4:{halign:'right'},5:{halign:'right'},6:{halign:'right'},7:{halign:'right'},8:{halign:'center'},9:{halign:'center'}},
+        didParseCell:c=>{if(c.section==='body'&&c.column.index===9){const v=String(c.cell.raw);c.cell.styles.fillColor=v==='OK'?[200,240,200]:[255,220,160];c.cell.styles.fontStyle='bold'}},didDrawPage:d=>{if(d.pageNumber>1)pageHdr()}});
+      let y=doc.lastAutoTable.finalY+7;
+      for(const {s,R} of WL){if(y>H-30){doc.addPage();pageHdr();y=mt+4}
+        doc.setFillColor(...NV);doc.roundedRect(5,y-4,W-10,6,1,1,'F');doc.setTextColor(255,211,107);doc.setFont('helvetica','bold');doc.setFontSize(7.6);
+        doc.text((s.wir?'WIR-'+String(s.wir).padStart(4,'0')+'  ·  ':'')+kindName(s.kind,s.layer)+'  ·  '+dmy(s.date)+'  ·  '+R.length+' points'+(s.surveyor?'  ·  '+s.surveyor:''),7,y);
+        doc.autoTable({startY:y+3,theme:'grid',margin:{left:5,right:5,top:mt,bottom:10},head:[['Point','Northing (m)','Easting (m)','Before RL','Level RL','Design RL','Thk (m)','To target','To design','Cut / Fill']],
+          body:R.map(r=>[r.id,r.n.toFixed(3),r.e.toFixed(3),f3_(r.prev),f3_(r.z),f3_(r.des),sg_(r.th),sg_(-r.dt),sg_(-r.dd),r.dd===r.dd?(r.dd>0.05?'Fill':r.dd<-tol?'Cut':'Level'):'–']),
+          styles:{fontSize:PORT?6:6.6,cellPadding:.8,textColor:[20,26,40],lineColor:[215,220,230],lineWidth:.12},headStyles:{fillColor:[226,233,245],textColor:NV,fontStyle:'bold',halign:'center'},
+          columnStyles:{1:{halign:'right'},2:{halign:'right'},3:{halign:'right'},4:{halign:'right'},5:{halign:'right'},6:{halign:'right'},7:{halign:'right'},8:{halign:'right'},9:{halign:'center'}},
+          didParseCell:c=>{if(c.section!=='body')return;const r=R[c.row.index];if(!r)return;if(c.column.index===6&&(r.thF==='bad'||r.thF==='over'||r.thF==='under'))c.cell.styles.fillColor=[255,205,205];if(c.column.index===7&&r.dt===r.dt)c.cell.styles.fillColor=Math.abs(r.dt)<=tol?[205,240,205]:[255,225,180]},
+          didDrawPage:d=>{if(d.pageNumber>1)pageHdr()}});
+        y=doc.lastAutoTable.finalY+8}
+      const np=doc.getNumberOfPages();for(let k=2;k<=np;k++){doc.setPage(k);doc.setFontSize(6);doc.setTextColor(130,136,150);doc.setFont('helvetica','normal');doc.text('Page '+k+' / '+np+'  ·  Thk = level − before RL · To target = level − layer target RL · To design = level − design RL (+ above, − below)',W/2,H-4,{align:'center'})}}}
   const nm='Alomaier_K4_'+{day:'Daily',week:'Weekly',month:'Monthly'}[kind]+'_'+String(a.name).replace(/[^A-Za-z0-9-]+/g,'')+'_'+d1+'.pdf',blob=doc.output('blob');if(asBlob)return blob;shareOrSave(blob,nm,ARKN[kind]+' – '+aNm,ARKN[kind]+' – '+aNm+' – '+per);return blob}
 
 /* ============================== v10.1 – one Survey Atlas frame on every page: header, side menu, tool bar, desktop view ============================== */
