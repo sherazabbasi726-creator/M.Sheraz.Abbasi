@@ -1846,7 +1846,7 @@ let M=null;   // register: designs, ngl, surveys, surveyors, edits of built-in r
 const PTS={}; // id -> [{id,e,n,z}]
 function defMeta(){return {v:1,designs:[],ngl:[],surveys:[],surveyors:['Muhammad Sheraz Abbasi'],edits:{},tol:K.tol||0.1,prep:LG?0:0.30,lay:0.30,del:{},surf:[],subs:[],bmchecks:[],phc:{}}}
 const PD=()=>(M.prep===0||M.prep==='0')?0:(+M.prep||0.30),LT=()=>+M.lay||0.30;
-function saveMeta(){if(RO)return;try{audRecord()}catch(e){console.warn(e)}const now=Date.now();for(const L of ['designs','ngl','surveys','surf','subs','bmchecks','ctests','mbx','audit','piles','snm','bmu'])for(const x of (M[L]||(M[L]=[])))if(!x.u)x.u=now;lsSet(MK,M);if(typeof cloudSoon==='function')cloudSoon()}
+function saveMeta(){if(RO)return;try{audRecord()}catch(e){console.warn(e)}const now=Date.now();for(const L of ['designs','ngl','surveys','surf','subs','bmchecks','ctests','mbx','audit','piles','snm','bmu','spk','spks'])for(const x of (M[L]||(M[L]=[])))if(!x.u)x.u=now;lsSet(MK,M);if(typeof cloudSoon==='function')cloudSoon()}
 /* built-in records */
 function builtDesigns(){return [Object.assign({id:'d1',name:'IFC Rev 01 – Khuzam 4 grading design',ifc:'',start:'2026-09-01',note:'Design grid points (10 × 10 m) built into the app.',builtin:true,n:B0.n},M.edits.d1||{})]}
 function builtNgl(){return [Object.assign({id:'g0',name:'NGL topography – whole project',date:'2026-09-01',note:'Natural ground surveyed at the start of the project.',builtin:true,n:B0.n},M.edits.g0||{})]}
@@ -1988,7 +1988,7 @@ function rToday(){const el=$('#p-today');el.replaceChildren();if(MSA&&MSAV!=='da
   const L=h('div',{}),Rr=h('div',{});el.append(h('div',{class:'grid2'},L,Rr));if(!ATLAS)Rr.append(attnCard());
   {const sp=speedData(),r7=(sp.d7.f+sp.d7.c)/7,PS=pileSum();const ADUP=new Set(['Finish forecast','Stake-out','RL audit','Area progress','Equipment','WIR register','Compaction','S-curve','Mass balance','CAD export','Satellite','Stockpiles','Stockpile register','Daily report',"Today's plan"]);const qb=(ic,t,s2,fn)=>ATLAS&&ADUP.has(t)?null:h('button',{class:'qt',onclick:fn},h('span',{class:'qi'},ic),h('b',{},t),h('small',{},s2));
     L.append(h('div',{class:'card'},h('div',{class:'ct'},h('h3',{},'Tools'),h('span',{class:'mut',style:'font-size:11px'},'v'+APPV+' · '+APPD)),h('div',{class:'qg'},
-      qb('📰','Daily report',MSA?'site · PDF':'site · equipment · PDF',()=>dsSheet()),qb('✂️','Section','cut a line on the map',()=>sectStart()),qb('🏁','Finish forecast','when each area ends',()=>fcSheet()),qb('🧱','Next layer','m³ · loads · days',()=>nlSheet()),qb('⛰','Stockpile register','left · trucks · surveys',()=>pileSheet()),qb('🎯','Stake-out','GPS · cut / fill here',()=>stakeStart()),qb('📏','RL audit','every area vs design',()=>rlAuditSheet()),qb('📅','Area progress','Gantt timeline',()=>ganttSheet()),
+      qb('📰','Daily report',MSA?'site · PDF':'site · equipment · PDF',()=>dsSheet()),qb('✂️','Section','cut a line on the map',()=>sectStart()),qb('⛰','Stockpile as-builts','contours · m³ · removed',()=>spaList()),qb('🏁','Finish forecast','when each area ends',()=>fcSheet()),qb('🧱','Next layer','m³ · loads · days',()=>nlSheet()),qb('⛰','Stockpile register','left · trucks · surveys',()=>pileSheet()),qb('🎯','Stake-out','GPS · cut / fill here',()=>stakeStart()),qb('📏','RL audit','every area vs design',()=>rlAuditSheet()),qb('📅','Area progress','Gantt timeline',()=>ganttSheet()),
       qb('⚡','Speed',fmt(Math.round(r7))+' m³/day',()=>{qView='speed';lsSet('as2_qv','speed');show('qty')}),
       qb('🧊','3D view','before ⇄ now',()=>{show('map');setTimeout(()=>v3Open(),50)}),
       qb('🛰','Satellite','map + wadis',()=>{satOn=true;lsSet('as2_sat',true);show('map')}),
@@ -2731,7 +2731,7 @@ function draw(){if(cur!=='map'||!ready||!view)return;lbReset();const c=$('#map')
   x.lineWidth=1.6;if(LYRV.areas)K.areas.forEach((a,ai)=>{if(a.w)return;x.strokeStyle=areaCol(ai);x.globalAlpha=SEL&&SEL.t==='area'&&SEL.id===ai?1:0.75;x.lineWidth=SEL&&SEL.t==='area'&&SEL.id===ai?4:1.6;poly(a.c);x.stroke()});x.globalAlpha=1;x.lineWidth=1;
   const PC={1:'#ff9f43',2:'#54a0ff',3:'#c56cf0',4:'#1dd1a1'};x.lineWidth=2.2;if(LYRV.phases)for(const [i,rings] of Object.entries(K.phases||{}))for(const r of rings||[]){if(!r||r.length<3)continue;poly(r);x.strokeStyle=PC[i];x.stroke()}
   if(K.site&&LYRV.site){poly(K.site);x.setLineDash([7,5]);x.strokeStyle='#ffeb3b';x.lineWidth=1.6;x.stroke();x.setLineDash([])}
-  wadiDraw(x,W2S,view.s);subsDraw(x,W2S,view.s);selPtsDraw(x,W2S,view.s);bmsDraw(x,W2S,view.s);qcDraw(x,W2S,view.s);ctDraw(x,W2S,view.s);pondDraw(x,W2S,view.s);ifcDraw(x,W2S,view.s);svyDraw(x,W2S,view.s);meDraw(x,W2S,view.s);sectDraw(x,W2S,view.s);measDraw(x,W2S);pileDraw(x,W2S,view.s);stakeDraw(x,W2S);phDraw(x,W2S);
+  wadiDraw(x,W2S,view.s);subsDraw(x,W2S,view.s);selPtsDraw(x,W2S,view.s);bmsDraw(x,W2S,view.s);qcDraw(x,W2S,view.s);ctDraw(x,W2S,view.s);pondDraw(x,W2S,view.s);ifcDraw(x,W2S,view.s);svyDraw(x,W2S,view.s);meDraw(x,W2S,view.s);sectDraw(x,W2S,view.s);measDraw(x,W2S);pileDraw(x,W2S,view.s);try{spaDraw(x,W2S,view.s)}catch(e){console.warn(e)}stakeDraw(x,W2S);phDraw(x,W2S);
   if(mapFocus){x.fillStyle='#fff';x.strokeStyle='#ffb020';for(const p of mapFocus.pts){const [a,b]=W2S(p.e,p.n);x.beginPath();x.arc(a,b,Math.max(1.6,Math.min(4,view.s*2)),0,7);x.fill()}
     for(const p of mapFocus.pts){const [a,b]=W2S(p.e,p.n);lbAdd(a-3,b-3,a+3,b+3)}}
   labelsDraw(x,W2S,view.s);selPtsLabels(x,W2S,view.s);focusLabels(x);try{planText(x)}catch(e){}valDraw(x,W2S,view.s);scaleDraw(x,view.s);
@@ -2754,7 +2754,7 @@ function mapEvents(){const c=$('#map'),P=new Map();let moved=0,last=null,pinch=n
   c.addEventListener('pointermove',e=>{if(!P.has(e.pointerId))return;P.set(e.pointerId,[e.offsetX,e.offsetY]);
     if(P.size===2&&pinch){const [a,b]=[...P.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);view.s=Math.max(0.01,Math.min(20,pinch.s*d/pinch.d));moved=9;draw();return}
     const dx=e.offsetX-last[0],dy=e.offsetY-last[1];if(Math.abs(dx)+Math.abs(dy)>0){moved+=Math.abs(dx)+Math.abs(dy);view.e-=dx/view.s;view.n+=dy/view.s;last=[e.offsetX,e.offsetY];draw()}});
-  const up=e=>{if(P.has(e.pointerId)){P.delete(e.pointerId);if(P.size<2)pinch=null;if(!P.size&&moved<6){const [we,wn]=S2W(e.offsetX,e.offsetY);const hit=ptHit(we,wn);if(MEAS){MEAS.pts.push([we,wn]);measBar();draw()}else if(TOOL==='pan'){}else if(DRAW){if(hit)ptCard(hit);else if(DRAW.lock)toast('Corners are locked – press “✎ Add corners” to change the border');else{let q=[we,wn];try{const tl=Math.max(0.3,6/(view.s||1));for(const x of subs())if(!DRAW.edit||x.id!==DRAW.edit.id)for(const v of x.c){if(Math.hypot(v[0]-we,v[1]-wn)<=tl){q=[v[0],v[1]];break}}}catch(e){}DRAW.pts.push(q);drawBar();draw()}}else if(SECT){SECT.pts.push([we,wn]);sectBar();draw()}else if(PDRAW){PDRAW.pts.push([we,wn]);pileBar();draw()}else if(STK&&STK.pick){STK.tgt={e:we,n:wn,name:'tapped spot'};STK.pick=false;stakeUpd();draw()}else if(phHit(e.offsetX,e.offsetY)){survSheet(phHit(e.offsetX,e.offsetY).s)}else if(hit)ptCard(hit);else{if(SECTV){SECTV=null;draw()}info(we,wn)}}if(P.size===1)last=[...P.values()][0]}};
+  const up=e=>{if(P.has(e.pointerId)){P.delete(e.pointerId);if(P.size<2)pinch=null;if(!P.size&&moved<6){const [we,wn]=S2W(e.offsetX,e.offsetY);const hit=ptHit(we,wn);if(MEAS){MEAS.pts.push([we,wn]);measBar();draw()}else if(TOOL==='pan'){}else if(DRAW){if(hit)ptCard(hit);else if(DRAW.lock)toast('Corners are locked – press “✎ Add corners” to change the border');else{let q=[we,wn];try{const tl=Math.max(0.3,6/(view.s||1));for(const x of subs())if(!DRAW.edit||x.id!==DRAW.edit.id)for(const v of x.c){if(Math.hypot(v[0]-we,v[1]-wn)<=tl){q=[v[0],v[1]];break}}}catch(e){}DRAW.pts.push(q);drawBar();draw()}}else if(SECT){SECT.pts.push([we,wn]);sectBar();draw()}else if(PDRAW){PDRAW.pts.push([we,wn]);pileBar();draw()}else if(STK&&STK.pick){STK.tgt={e:we,n:wn,name:'tapped spot'};STK.pick=false;stakeUpd();draw()}else if(phHit(e.offsetX,e.offsetY)){survSheet(phHit(e.offsetX,e.offsetY).s)}else if(hit)ptCard(hit);else if(spaHit(we,wn))spaOpen(spaHit(we,wn));else{if(SECTV){SECTV=null;draw()}info(we,wn)}}if(P.size===1)last=[...P.values()][0]}};
   c.addEventListener('pointerup',up);c.addEventListener('pointercancel',e=>{P.delete(e.pointerId);pinch=null});
   c.addEventListener('wheel',e=>{e.preventDefault();const [we,wn]=S2W(e.offsetX,e.offsetY),k=Math.exp(-e.deltaY*0.0015);view.s=Math.max(0.01,Math.min(20,view.s*k));const [x2,y2]=W2S(we,wn);view.e+=(x2-e.offsetX)/view.s;view.n-=(y2-e.offsetY)/view.s;draw()},{passive:false});
   $('#zSat').onclick=satToggle;$('#zLy').onclick=lyrPanel;$('#zPh').onclick=phToggle;$('#zPh').classList.toggle('on',PHMAP);$('#z3d').onclick=()=>v3Open();addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#v3'))v3Close()});$('#zIn').onclick=()=>{view.s*=1.4;draw()};$('#zMe').onclick=meStart;$('#map').addEventListener('pointerdown',()=>{MEFOL=false});$('#zOut').onclick=()=>{view.s/=1.4;draw()};$('#zFit').onclick=()=>{fit();draw()};
@@ -2863,10 +2863,10 @@ function encPts(P){if(P.E){const n=P.E.length;let e0=1e12,n0=1e12;for(let i=0;i<
 function decPts(o){if(!o)return null;if(o.t===1){const I=new Int32Array(unb64(o.b)),n=I.length/3,T={E:new Float64Array(n),N:new Float64Array(n),Z:new Float32Array(n)};for(let i=0;i<n;i++){T.E[i]=o.e0+I[3*i]/1000;T.N[i]=o.n0+I[3*i+1]/1000;T.Z[i]=I[3*i+2]/1000}return T}
   return String(o.s||'').split(';').filter(Boolean).map(r=>{const q=r.split(',');return {id:q[0],n:+q[1],e:+q[2],z:+q[3]}})}
 function mergeMeta(a,b){if(!b)return a;const o=Object.assign(defMeta(),b,a);
-  for(const L of ['designs','ngl','surveys','surf','subs','bmchecks','ctests','mbx','audit','piles','snm','bmu']){const m=new Map();for(const x of (b[L]||[]))m.set(x.id,x);for(const x of (a[L]||[])){const y=m.get(x.id);if(!y||(x.u||0)>=(y.u||0))m.set(x.id,x)}o[L]=[...m.values()]}
+  for(const L of ['designs','ngl','surveys','surf','subs','bmchecks','ctests','mbx','audit','piles','snm','bmu','spk','spks']){const m=new Map();for(const x of (b[L]||[]))m.set(x.id,x);for(const x of (a[L]||[])){const y=m.get(x.id);if(!y||(x.u||0)>=(y.u||0))m.set(x.id,x)}o[L]=[...m.values()]}
   o.del=Object.assign({},b.del||{},a.del||{});o.edits={};for(const k of new Set([...Object.keys(a.edits||{}),...Object.keys(b.edits||{})])){const x=(a.edits||{})[k],y=(b.edits||{})[k];o.edits[k]=!y?x:!x?y:((x.u||0)>=(y.u||0)?x:y)}
   o.surveyors=[...new Set([...(b.surveyors||[]),...(a.surveyors||[])])];o.phc=Object.assign({},b.phc||{});for(const [k,v] of Object.entries(a.phc||{}))o.phc[k]=Math.max(v,o.phc[k]||0);const sa=a.su||0,sb=b.su||0;for(const k of ['tol','prep','lay','gF','gT','gN','nglRule','spec'])o[k]=sa>=sb?a[k]:b[k];o.su=Math.max(sa,sb);return o}
-const userIds=m=>[...(m.designs||[]),...(m.ngl||[]),...(m.surveys||[]),...(m.surf||[])].filter(x=>!(m.del||{})[x.id]).map(x=>x.id).concat(puIds(m));
+const userIds=m=>[...(m.designs||[]),...(m.ngl||[]),...(m.surveys||[]),...(m.surf||[]),...(m.spks||[])].filter(x=>!(m.del||{})[x.id]).map(x=>x.id).concat(puIds(m));
 let pushT=null;function cloudSoon(){if(!canEdit())return;clearTimeout(pushT);pushT=setTimeout(()=>cloudPushMeta().catch(e=>{CLOUD.err=e.message;cloudBadge()}),1200)}
 async function cloudPushMeta(){if(!canEdit())return;CLOUD.st='saving';cloudBadge();const v=Date.now();await fb('meta','PUT',JSON.parse(JSON.stringify(M)));await fb('ver','PUT',v);CLOUD.ver=v;CLOUD.st='ok';CLOUD.err='';CLOUD.at=Date.now();cloudBadge()}
 async function cloudPushPts(id){if(!canEdit())return;try{await fb('pts/'+id,'PUT',encPts(await ptsOf(id)))}catch(e){CLOUD.err=e.message;cloudBadge()}}
@@ -4202,7 +4202,7 @@ function despike(R){let C=R.slice();for(let pass=0;pass<6;pass++){let ch=false;c
 
 
 /* ============================== VERSION AND UPDATE ============================== */
-const APPV='19.4',APPD='1 Dec 2026';
+const APPV='19.5',APPD='8 Dec 2026';
 const cmpV=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d}return 0};
 async function doUpdate(){toast('Updating…');try{for(const k of await caches.keys())if(k.startsWith(MSA?'msa-':'as2-'))await caches.delete(k)}catch(e){}try{const r=await navigator.serviceWorker.getRegistration(MSA?'./':'./alomaier');if(r)await r.update()}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function checkUpdate(manual){if(location.protocol==='file:'&&!manual)return;if(!navigator.onLine){if(manual)toast('No internet – cannot check now');return}
@@ -7119,7 +7119,7 @@ function auditCard(){const L=(M.audit||[]).slice().sort((a,b)=>b.t-a.t);const bo
   return h('div',{class:'card'},h('div',{class:'ct'},h('h3',{},'Change history'),h('span',{class:'mut',style:'font-size:12px'},L.length+' entries')),h('input',{placeholder:'Search: WIR no., sub-area, deleted…',oninput:e=>{q=e.target.value.toLowerCase();fill()},style:'margin-bottom:6px'}),h('div',{style:'max-height:360px;overflow:auto'},box))}
 
 /* ============================== BACKUPS – automatic daily copy on this phone, share / restore ============================== */
-async function backupObj(){const o={app:'alomaier-survey-2',saved:new Date().toISOString(),ver:APPV,meta:M,pts:{}};for(const x of M.designs.concat(M.ngl,M.surveys,M.surf||[]))try{o.pts[x.id]=await ptsOf(x.id)}catch(e){}
+async function backupObj(){const o={app:'alomaier-survey-2',saved:new Date().toISOString(),ver:APPV,meta:M,pts:{}};for(const x of M.designs.concat(M.ngl,M.surveys,M.surf||[],M.spks||[]))try{o.pts[x.id]=await ptsOf(x.id)}catch(e){}
   try{const r=localStorage.getItem('sheraz-equipment-v1');if(r){const e=JSON.parse(r);if(e&&Array.isArray(e.equip)&&e.equip.length&&!e.sample)o.equip=e}}catch(e){}return o}
 const bkName=d=>'Alomaier_K4_backup_'+(d||today())+'.json';
 async function backup(){const o=await backupObj();download(bkName(),JSON.stringify(o),'application/json');lsSet('as2_lastbk',Date.now())}
@@ -7614,6 +7614,213 @@ async function shiftSheet(eqId){const ov=sheetOpen(sht('t')),c=ov.body;const dra
     h('div',{class:'card'},h('label',{class:'f'},h('span',{style:'font-size:15px'},sht('op')),nm),h('label',{class:'f'},h('span',{style:'font-size:15px'},sht('meter')),mt),
       isOpen?h('div',{},h('div',{class:'row',style:'gap:12px;flex-wrap:wrap;margin:6px 0;font-size:15px'},h('label',{},sht('idle')+' ',id_),h('label',{},sht('down')+' ',dn)),nt):null,
       h('div',{class:'row',style:'gap:8px;margin-top:12px'},isOpen?null:h('button',{class:'btn pri',style:'flex:1;font-size:20px;padding:16px',onclick:()=>send('start')},sht('start')),h('button',{class:'btn'+(isOpen?' pri':''),style:'flex:1;font-size:20px;padding:16px',onclick:()=>send('end')},sht('end'))),msg)))};draw_()}
+
+/* ============================== v19.5 – STOCKPILE / WASTE AS-BUILTS: TIN surfaces, contours, volume, removed quantity ============================== */
+/* a pile = {id,name,cls:'stock'|'waste',mat,base:'toe'|'ngl'|'rl'|'gsv',rl,c0,vol,u}; a survey = {id,pile,date,kind:'first'|'rem'|'add'|'chk'|'ground',surveyor,note,n,u}
+   points are stored like every other survey (pts:<id>), the code rides on the point id as "id|CODE" so it syncs unchanged */
+const spaPiles=()=>(M.spk||[]).filter(p=>!p.del&&!(M.del||{})[p.id]);
+const spaSurvs=p=>(M.spks||[]).filter(s=>s.pile===p.id&&!(M.del||{})[s.id]).sort((a,b)=>(a.date||'').localeCompare(b.date||'')||(a.u||0)-(b.u||0));
+const SPA_KIND={first:'First as-built',rem:'After removal',add:'After adding material',chk:'Re-survey (check)',ground:'Ground before dumping'};
+const SPA_BASE={toe:'Toe points (bottom edge of the pile)',ngl:'NGL – natural ground',rl:'Fixed level (RL)',gsv:'Ground survey before dumping'};
+const SPA_COL={stock:'#d9a066',waste:'#9aa3ad'};
+const spaCode=c=>{c=String(c||'').toUpperCase();return /TOE|BOT|BTM|GROUND|GRD|NGL|\bGL\b|EDGE|FOOT/.test(c)?'toe':/TOP|CREST|PEAK/.test(c)?'top':'sp'};
+const spaPt=p=>{const s=String(p.id||''),k=s.indexOf('|');return {id:k<0?s:s.slice(0,k),code:k<0?'':s.slice(k+1),e:+p.e,n:+p.n,z:+p.z}};
+function spaParse(text){const out=[];for(const raw of String(text).split(/\r?\n/)){const line=raw.trim();if(!line||/^[#;]/.test(line))continue;const r=parsePts(line)[0];if(!r)continue;
+    const tk=line.split(/[,;\t]+|\s{1,}/).map(t=>t.trim()).filter(Boolean),code=tk.filter(t=>!isFinite(parseFloat(t))||/[A-Za-z]/.test(t)).filter(t=>t!==r.id).pop()||'';
+    if(/^(pt|point|name|id|no)$/i.test(String(r.id))&&!isFinite(r.z))continue;out.push({id:String(r.id).replace(/[|,;]/g,'_')+(code?'|'+code.replace(/[|,;]/g,'_').toUpperCase():''),e:r.e,n:r.n,z:r.z})}
+  return out.filter(p=>isFinite(p.e)&&isFinite(p.n)&&isFinite(p.z))}
+async function spaPts(s){const P=await ptsOf(s.id);return (P&&P.E?toObjs(P):P||[]).map(spaPt)}
+
+/* ---------- raster helpers ---------- */
+function spaRast(P,F,R,out){const {e0,n0,r,nx,ny}=R;for(const [a,b,c] of F){const A=P[a],B_=P[b],C=P[c];const d=(B_.n-C.n)*(A.e-C.e)+(C.e-B_.e)*(A.n-C.n);if(Math.abs(d)<1e-9)continue;
+    const i0=Math.max(0,Math.floor((Math.min(A.e,B_.e,C.e)-e0)/r)),i1=Math.min(nx-1,Math.ceil((Math.max(A.e,B_.e,C.e)-e0)/r)),j0=Math.max(0,Math.floor((Math.min(A.n,B_.n,C.n)-n0)/r)),j1=Math.min(ny-1,Math.ceil((Math.max(A.n,B_.n,C.n)-n0)/r));
+    for(let j=j0;j<=j1;j++){const y=n0+(j+.5)*r;for(let i=i0;i<=i1;i++){const x=e0+(i+.5)*r,l1=((B_.n-C.n)*(x-C.e)+(C.e-B_.e)*(y-C.n))/d,l2=((C.n-A.n)*(x-C.e)+(A.e-C.e)*(y-C.n))/d,l3=1-l1-l2;
+      if(l1<-1e-6||l2<-1e-6||l3<-1e-6)continue;out[j*nx+i]=l1*A.z+l2*B_.z+l3*C.z}}}return out}
+function spaMask(poly,R){const {e0,n0,r,nx,ny}=R,m=new Uint8Array(nx*ny);for(let j=0;j<ny;j++){const y=n0+(j+.5)*r,X=[];for(let a=0,b=poly.length-1;a<poly.length;b=a++){const [xa,ya]=poly[a],[xb,yb]=poly[b];if((ya>y)!==(yb>y))X.push(xa+(y-ya)*(xb-xa)/(yb-ya))}X.sort((p,q)=>p-q);
+    for(let k=0;k+1<X.length;k+=2){const i0=Math.max(0,Math.ceil((X[k]-e0)/r-.5)),i1=Math.min(nx-1,Math.floor((X[k+1]-e0)/r-.5));for(let i=i0;i<=i1;i++)m[j*nx+i]=1}}return m}
+function spaTin(P,lim){if(P.length<3)return null;const D=delaunay(P.map(p=>[p.e,p.n]));if(!lim)return {P,F:D};const L=(a,b)=>Math.hypot(P[a].e-P[b].e,P[a].n-P[b].n);const ed=[];for(const t of D)ed.push(L(t[0],t[1]),L(t[1],t[2]),L(t[2],t[0]));ed.sort((a,b)=>a-b);
+  const mx=Math.max(lim,(ed[ed.length>>1]||5)*4);return {P,F:D.filter(([a,b,c])=>L(a,b)<=mx&&L(b,c)<=mx&&L(c,a)<=mx)}}
+function spaDedup(P){const m=new Map();for(const p of P)m.set(Math.round(p.e*50)+'_'+Math.round(p.n*50),p);return [...m.values()]}
+
+/* ---------- the calculation ---------- */
+const SPAC=new Map();
+async function spaCalc(p){const S=spaSurvs(p),key=JSON.stringify([S.map(s=>s.id+':'+(s.u||0)+':'+(s.date||'')+':'+s.kind),p.base,p.rl,p.cfix?p.c0:0]);const old=SPAC.get(p.id);if(old&&old.key===key)return old;
+  const Q={};for(const s of S)Q[s.id]=spaDedup(await spaPts(s));const G0=S.find(s=>s.kind==='ground'),SV=S.filter(s=>s.kind!=='ground'&&Q[s.id].length>=3);
+  const all=SV.flatMap(s=>Q[s.id]);if(all.length<3){const o={key,ok:false,S,SV:[],msg:'Not enough points yet'};SPAC.set(p.id,o);return o}
+  let poly=p.cfix&&p.c0&&p.c0.length>2?p.c0:outline(all.map(q=>[q.e,q.n]));if(!poly||poly.length<3)poly=hull(all.map(q=>[q.e,q.n]));
+  let e0=1e12,e1=-1e12,n0=1e12,n1=-1e12;for(const [x,y] of poly){e0=Math.min(e0,x);e1=Math.max(e1,x);n0=Math.min(n0,y);n1=Math.max(n1,y)}
+  const A_=(e1-e0)*(n1-n0);let r=0.5;if(A_/(r*r)>220000)r=Math.sqrt(A_/220000);e0-=r;n0-=r;const nx=Math.ceil((e1-e0)/r)+2,ny=Math.ceil((n1-n0)/r)+2,R={e0,n0,r,nx,ny},N=nx*ny,mask=spaMask(poly,R);
+  /* base surface */
+  let base=new Float32Array(N).fill(NaN),bm=p.base||'toe',bnote='';
+  if(bm==='gsv'&&!G0){bm='toe';bnote='no ground survey yet – toe points used'}
+  if(bm==='rl'&&!(+p.rl>0)){bm='toe';bnote='no RL given – toe points used'}
+  if(bm==='rl')base.fill(+p.rl);
+  else if(bm==='gsv'){const T=spaTin(Q[G0.id]);if(T)spaRast(T.P,T.F,R,base)}
+  else if(bm==='ngl'){const L=[];for(let i=0;i<B.n;i++){const e=B.E[i],n=B.N[i];if(e<e0-25||e>e1+25||n<n0-25||n>n1+25)continue;const g=G[i];if(g===g)L.push({e,n,z:g})}
+    if(L.length>=3){const T=spaTin(L);spaRast(T.P,T.F,R,base)}else{bm='toe';bnote='no NGL here – toe points used'}}
+  if(bm==='toe'){let T0=all.filter(q=>spaCode(q.code)==='toe');if(T0.length<3){const K_=new Map(all.map(q=>[q.e.toFixed(3)+'_'+q.n.toFixed(3),q]));T0=poly.map(([x,y])=>K_.get(x.toFixed(3)+'_'+y.toFixed(3))).filter(Boolean);if(!bnote&&!all.some(q=>q.code))bnote='no codes – outer points used as the toe'}
+    if(T0.length>=3){const T=spaTin(T0);spaRast(T.P,T.F,R,base)}}
+  {let s=0,c=0;for(let k=0;k<N;k++)if(base[k]===base[k]){s+=base[k];c++}const av=c?s/c:Math.min(...all.map(q=>q.z));
+    /* fill any gap in the base with the nearest known value along the row, else the average */
+    for(let j=0;j<ny;j++){let lv=NaN;for(let i=0;i<nx;i++){const k=j*nx+i;if(base[k]===base[k])lv=base[k];else if(mask[k]&&lv===lv)base[k]=lv}lv=NaN;for(let i=nx-1;i>=0;i--){const k=j*nx+i;if(base[k]===base[k])lv=base[k];else if(mask[k]&&lv===lv)base[k]=lv}}
+    for(let k=0;k<N;k++)if(mask[k]&&!(base[k]===base[k]))base[k]=av}
+  /* surfaces after each survey (a later survey replaces the earlier one only where it was surveyed) */
+  const ca=r*r,steps=[];let prev=Float32Array.from(base);
+  for(const s of SV){const T=spaTin(Q[s.id],6),Z=new Float32Array(N).fill(NaN);if(T)spaRast(T.P,T.F,R,Z);const C=Float32Array.from(prev);let vol=0,rem=0,add=0,foot=0,hmax=0,top=-1e9,cov=0;
+    for(let k=0;k<N;k++){if(!mask[k])continue;if(Z[k]===Z[k]){C[k]=Z[k];cov++}const d=C[k]-base[k];if(d>0){vol+=d*ca;if(d>0.05)foot+=ca;if(d>hmax)hmax=d}if(C[k]>top)top=C[k];if(steps.length){const dd=C[k]-prev[k];if(dd<0)rem-=dd*ca;else add+=dd*ca}}
+    if(!steps.length)add=vol;steps.push({s,C,Z,vol,rem,add,foot,hmax,top,cov:cov*ca,n:Q[s.id].length,pts:Q[s.id]});prev=C}
+  const o={key,ok:steps.length>0,S,SV,steps,R,mask,base,poly,bm,bnote,area:polyArea(poly),Q,G0};SPAC.set(p.id,o);
+  const L=steps[steps.length-1];if(L&&canEdit()){const v=Math.round(L.vol),c0=poly.map(([x,y])=>[+x.toFixed(2),+y.toFixed(2)]);if(p.vol!==v||JSON.stringify(p.c0)!==JSON.stringify(c0)){p.vol=v;p.rem=Math.round(steps.slice(1).reduce((a,t)=>a+t.rem,0));p.first=Math.round(steps[0].vol);if(!p.cfix)p.c0=c0;p.u=Date.now();saveMeta()}}
+  return o}
+function spaTot(o){if(!o||!o.ok)return {first:0,now:0,rem:0,add:0};const st=o.steps;return {first:st[0].vol,now:st[st.length-1].vol,rem:st.slice(1).reduce((a,t)=>a+t.rem,0),add:st.slice(1).reduce((a,t)=>a+t.add,0)}}
+
+/* ---------- contours (marching squares) ---------- */
+function spaContours(o,C,iv){const {e0,n0,r,nx,ny}=o.R,m=o.mask,V=(i,j)=>{const k=j*nx+i;return m[k]?C[k]:NaN};let lo=1e9,hi=-1e9;for(let k=0;k<C.length;k++)if(m[k]&&C[k]-o.base[k]>0.02){if(C[k]<lo)lo=C[k];if(C[k]>hi)hi=C[k]}
+  const out=[];if(!(hi>lo))return out;const X=i=>e0+(i+.5)*r,Y=j=>n0+(j+.5)*r;
+  for(let L=Math.ceil(lo/iv)*iv;L<hi;L+=iv){const seg=[];for(let j=0;j<ny-1;j++)for(let i=0;i<nx-1;i++){const a=V(i,j),b=V(i+1,j),c=V(i+1,j+1),d=V(i,j+1);if(!(a===a&&b===b&&c===c&&d===d))continue;
+      const idx=(a>L?1:0)|(b>L?2:0)|(c>L?4:0)|(d>L?8:0);if(idx===0||idx===15)continue;const t=(p,q)=>(L-p)/(q-p);
+      const E={b:[X(i)+t(a,b)*r,Y(j)],r:[X(i+1),Y(j)+t(b,c)*r],t:[X(i)+t(d,c)*r,Y(j+1)],l:[X(i),Y(j)+t(a,d)*r]};
+      const T={1:['l','b'],2:['b','r'],3:['l','r'],4:['r','t'],5:['l','t','b','r'],6:['b','t'],7:['l','t'],8:['t','l'],9:['t','b'],10:['l','b','r','t'],11:['t','r'],12:['r','l'],13:['r','b'],14:['b','l']}[idx];
+      for(let q=0;q<T.length;q+=2)seg.push([E[T[q]],E[T[q+1]]])}
+    out.push({L:+L.toFixed(3),seg})}return out}
+
+/* ---------- drawing ---------- */
+function spaFit(o,W,H,pad){const {poly}=o;let e0=1e12,e1=-1e12,n0=1e12,n1=-1e12;for(const [x,y] of poly){e0=Math.min(e0,x);e1=Math.max(e1,x);n0=Math.min(n0,y);n1=Math.max(n1,y)}
+  const s=Math.min((W-2*pad)/((e1-e0)||1),(H-2*pad)/((n1-n0)||1)),ox=W/2-(e0+e1)/2*s,oy=H/2+(n0+n1)/2*s;return {s,P:(e,n)=>[ox+e*s,oy-n*s],I:(u,v)=>[(u-ox)/s,(oy-v)/s]}}
+const spaHcol=t=>{t=Math.max(0,Math.min(1,t));const A=[[250,236,200],[239,180,90],[200,120,45],[120,70,30]],x=t*3,k=Math.min(2,Math.floor(x)),f=x-k;return A[k].map((v,i)=>Math.round(v+(A[k+1][i]-v)*f))};
+function spaPlan(cv,o,j,mode,iv,sec,opt){opt=opt||{};const dp=opt.dp||(devicePixelRatio||1),W=opt.W||cv.clientWidth||340,H=opt.H||cv.clientHeight||300;cv.width=W*dp;cv.height=H*dp;const x=cv.getContext('2d');x.setTransform(dp,0,0,dp,0,0);
+  x.fillStyle=opt.light?'#ffffff':'#0f1820';x.fillRect(0,0,W,H);const F=spaFit(o,W,H,opt.mini?4:28),{P,s}=F;cv.__F=F;const st=o.steps[j],C=st.C,pr=j>0?o.steps[j-1].C:null,{e0,n0,r,nx,ny}=o.R,cell=Math.max(1,r*s+0.6);
+  let hm=0.01;for(let k=0;k<C.length;k++)if(o.mask[k])hm=Math.max(hm,C[k]-o.base[k]);
+  for(let jj=0;jj<ny;jj++)for(let i=0;i<nx;i++){const k=jj*nx+i;if(!o.mask[k])continue;const [u,v]=P(e0+i*r,n0+(jj+1)*r);let c;
+    if(mode==='chg'){const d=pr?C[k]-pr[k]:C[k]-o.base[k];c=Math.abs(d)<0.05?(opt.light?[230,232,235]:[52,60,70]):d<0?[226,75,74].map((q,t)=>Math.round(q+(1-Math.min(1,-d/2))*((opt.light?255:40)-q)*0.6)):[55,138,221].map((q,t)=>Math.round(q+(1-Math.min(1,d/2))*((opt.light?255:40)-q)*0.6))}
+    else{const d=C[k]-o.base[k];c=d<0.05?(opt.light?[236,238,240]:[40,48,56]):spaHcol(d/hm)}
+    x.fillStyle='rgb('+c.join(',')+')';x.fillRect(u,v,cell,cell)}
+  if(mode!=='chg'&&iv>0){const CT=spaContours(o,C,iv),lab=[];x.lineWidth=0.9;CT.forEach((ct,q)=>{const major=Math.abs(ct.L/(iv*4)-Math.round(ct.L/(iv*4)))<1e-6;x.strokeStyle=major?'rgba(80,40,10,.95)':'rgba(110,60,20,.6)';x.lineWidth=major?1.4:0.8;x.beginPath();for(const [a,b] of ct.seg){const [u1,v1]=P(a[0],a[1]),[u2,v2]=P(b[0],b[1]);x.moveTo(u1,v1);x.lineTo(u2,v2)}x.stroke();
+      if(ct.seg.length&&(CT.length<=14||q%2===0)){const sg=ct.seg[Math.floor(ct.seg.length*((q%3)+1)/4)]||ct.seg[0];lab.push([P(sg[0][0],sg[0][1]),ct.L.toFixed(2)])}});
+    x.font='700 10px system-ui';x.textAlign='center';const box_=[];if(!opt.mini)for(const [[u,v],t] of lab){const w=x.measureText(t).width+6;if(box_.some(b=>Math.abs(b[0]-u)<(b[2]+w)/2+2&&Math.abs(b[1]-v)<15))continue;box_.push([u,v,w]);x.fillStyle='rgba(255,250,240,.9)';x.fillRect(u-w/2,v-7,w,13);x.fillStyle='#5a2e0c';x.fillText(t,u,v+3)}}
+  x.strokeStyle=SPA_COL[opt.cls||'stock'];x.lineWidth=2;x.beginPath();o.poly.forEach(([e,n],k)=>{const [u,v]=P(e,n);k?x.lineTo(u,v):x.moveTo(u,v)});x.closePath();x.stroke();
+  if(opt.pts!==false)for(const q of st.pts){const [u,v]=P(q.e,q.n),k=spaCode(q.code);x.fillStyle=k==='toe'?'#ff9f1c':k==='top'?'#e03131':(opt.light?'#333':'#e9eef3');x.beginPath();x.arc(u,v,k==='sp'?1.6:2.4,0,7);x.fill()}
+  if(opt.mini)return;if(mode!=='chg'){let bi=-1,bv=-1e9;for(let k=0;k<C.length;k++)if(o.mask[k]&&C[k]>bv){bv=C[k];bi=k}if(bi>=0){const [u,v]=P(e0+(bi%nx+.5)*r,n0+(Math.floor(bi/nx)+.5)*r);x.fillStyle='#c92a2a';x.beginPath();x.arc(u,v,4,0,7);x.fill();x.font='800 11px system-ui';x.textAlign='left';x.fillStyle=opt.light?'#7a1010':'#ffd0d0';x.fillText('Top '+bv.toFixed(2),u+6,v-4)}}
+  if(sec){const [u1,v1]=P(sec[0][0],sec[0][1]),[u2,v2]=P(sec[1][0],sec[1][1]);x.strokeStyle='#2a7bff';x.lineWidth=1.8;x.setLineDash([6,4]);x.beginPath();x.moveTo(u1,v1);x.lineTo(u2,v2);x.stroke();x.setLineDash([]);x.font='800 12px system-ui';x.fillStyle='#2a7bff';x.textAlign='center';x.fillText('A',u1+(u1<u2?-9:9),v1+4);x.fillText("A'",u2+(u2<u1?-9:9),v2+4)}
+  /* north arrow + scale */
+  x.fillStyle=opt.light?'#333':'#dfe6ee';x.beginPath();x.moveTo(W-16,8);x.lineTo(W-21,22);x.lineTo(W-11,22);x.closePath();x.fill();x.font='700 10px system-ui';x.textAlign='center';x.fillText('N',W-16,33);
+  const nice=[1,2,5,10,20,25,50,100,200],L_=nice.find(v=>v*s>=50)||200;x.fillRect(10,H-12,L_*s,3);x.textAlign='left';x.fillText(L_+' m',12,H-16);
+  x.textAlign='right';x.fillText(mode==='chg'?(j?'red = removed · blue = added':'height above base'):'contours every '+iv+' m',W-8,H-6)}
+function spaSecDefault(o){const P=o.poly;let mx=0,my=0;P.forEach(([x,y])=>{mx+=x;my+=y});mx/=P.length;my/=P.length;let sxx=0,syy=0,sxy=0;P.forEach(([x,y])=>{sxx+=(x-mx)**2;syy+=(y-my)**2;sxy+=(x-mx)*(y-my)});const a=0.5*Math.atan2(2*sxy,sxx-syy),dx=Math.cos(a),dy=Math.sin(a);
+  let t0=1e9,t1=-1e9;P.forEach(([x,y])=>{const t=(x-mx)*dx+(y-my)*dy;t0=Math.min(t0,t);t1=Math.max(t1,t)});return [[mx+dx*(t0-3),my+dy*(t0-3)],[mx+dx*(t1+3),my+dy*(t1+3)]]}
+function spaAt(o,A,e,n){const {e0,n0,r,nx,ny}=o.R,i=Math.floor((e-e0)/r),j=Math.floor((n-n0)/r);if(i<0||j<0||i>=nx||j>=ny)return NaN;const k=j*nx+i;return o.mask[k]?A[k]:NaN}
+function spaSection(cv,o,j,sec,opt){opt=opt||{};const dp=opt.dp||(devicePixelRatio||1),W=opt.W||cv.clientWidth||340,H=opt.H||cv.clientHeight||170;cv.width=W*dp;cv.height=H*dp;const x=cv.getContext('2d');x.setTransform(dp,0,0,dp,0,0);x.fillStyle=opt.light?'#ffffff':'#0f1820';x.fillRect(0,0,W,H);
+  const [a,b]=sec,Lt=Math.hypot(b[0]-a[0],b[1]-a[1]),M_=160,S=[];for(let q=0;q<=M_;q++){const t=q/M_,e=a[0]+(b[0]-a[0])*t,n=a[1]+(b[1]-a[1])*t;S.push([t*Lt,spaAt(o,o.base,e,n),spaAt(o,o.steps[0].C,e,n),j>0?spaAt(o,o.steps[j-1].C,e,n):NaN,spaAt(o,o.steps[j].C,e,n)])}
+  const vals=S.flatMap(r=>r.slice(1)).filter(v=>v===v);if(!vals.length){x.fillStyle='#888';x.font='12px system-ui';x.fillText('The section line is outside the pile',10,20);return}
+  let lo=Math.min(...vals),hi=Math.max(...vals);const pad=(hi-lo)*0.15+0.3;lo-=pad;hi+=pad;const L=36,Rr=8,T=10,Bt=22,X=d=>L+d/Lt*(W-L-Rr),Y=z=>T+(hi-z)/(hi-lo)*(H-T-Bt);
+  x.strokeStyle=opt.light?'#e3e6ea':'#24313d';x.lineWidth=1;x.font='10px system-ui';x.fillStyle=opt.light?'#555':'#9fb0c0';x.textAlign='right';const stp=[0.5,1,2,5,10].find(v=>(hi-lo)/v<=6)||10;for(let z=Math.ceil(lo/stp)*stp;z<=hi;z+=stp){x.beginPath();x.moveTo(L,Y(z));x.lineTo(W-Rr,Y(z));x.stroke();x.fillText(z.toFixed(stp<1?1:0),L-3,Y(z)+3)}
+  x.textAlign='center';for(let d=0;d<=Lt;d+=Math.max(5,Math.round(Lt/6/5)*5))x.fillText(Math.round(d)+' m',X(d),H-8);
+  const line=(k,col,w,dash)=>{x.strokeStyle=col;x.lineWidth=w;x.setLineDash(dash||[]);x.beginPath();let on=false;for(const r of S){const v=r[k];if(v===v){on?x.lineTo(X(r[0]),Y(v)):x.moveTo(X(r[0]),Y(v));on=true}else on=false}x.stroke();x.setLineDash([])};
+  x.fillStyle='rgba(217,160,102,.45)';x.beginPath();let st_=false;for(const r of S)if(r[4]===r[4]){st_?x.lineTo(X(r[0]),Y(r[4])):x.moveTo(X(r[0]),Y(r[4]));st_=true}for(let q=S.length-1;q>=0;q--)if(S[q][1]===S[q][1])x.lineTo(X(S[q][0]),Y(S[q][1]));x.closePath();x.fill();
+  if(j>0){line(2,opt.light?'#b9a58f':'#6f6252',1,[2,3]);line(3,'#2a7bff',1.3,[5,4])}line(1,opt.light?'#555':'#aab4be',1.2,[4,3]);line(4,'#b5651d',2);
+  x.font='700 11px system-ui';x.textAlign='left';x.fillStyle='#2a7bff';x.fillText('A',L+2,T+10);x.textAlign='right';x.fillText("A'",W-Rr-2,T+10)}
+
+/* ---------- main map: piles + tap ---------- */
+function spaDraw(x,P,s){if(cur!=='map')return;if(!spaDraw.busy&&spaPiles().some(p=>!SPAC.has(p.id))){spaDraw.busy=1;setTimeout(()=>spaWarm().finally(()=>{spaDraw.busy=0}),50)}for(const p of spaPiles()){const c=p.c0;if(!c||c.length<3)continue;x.save();const col=SPA_COL[p.cls||'stock'];x.strokeStyle=col;x.fillStyle=p.cls==='waste'?'rgba(154,163,173,.22)':'rgba(217,160,102,.22)';x.lineWidth=2.2;x.beginPath();c.forEach((q,i)=>{const [a,b]=P(q[0],q[1]);i?x.lineTo(a,b):x.moveTo(a,b)});x.closePath();x.fill();x.stroke();
+    const o=SPAC.get(p.id);if(o&&o.ok&&s>0.6){const C=o.steps[o.steps.length-1].C,CT=spaContours(o,C,s>3?0.5:1);x.strokeStyle='rgba(120,60,15,.7)';x.lineWidth=0.8;x.beginPath();for(const ct of CT)for(const [a,b] of ct.seg){const [u1,v1]=P(a[0],a[1]),[u2,v2]=P(b[0],b[1]);x.moveTo(u1,v1);x.lineTo(u2,v2)}x.stroke()}
+    let cx=0,cy=0;c.forEach(q=>{cx+=q[0];cy+=q[1]});const [a,b]=P(cx/c.length,cy/c.length),v=o&&o.ok?spaTot(o).now:p.vol,t=p.name+(v!=null?' · '+fmt(Math.round(v))+' m³':'');x.font='800 11px system-ui';x.textAlign='center';const w=x.measureText(t).width+10;x.fillStyle='rgba(10,14,16,.82)';x.fillRect(a-w/2,b-9,w,16);x.fillStyle=p.cls==='waste'?'#dfe4ea':'#ffcf9a';x.fillText(t,a,b+3);x.restore()}}
+function spaHit(e,n){if(cur!=='map')return null;return spaPiles().find(p=>p.c0&&p.c0.length>2&&inPoly(e,n,p.c0))||null}
+async function spaWarm(){for(const p of spaPiles()){try{await spaCalc(p)}catch(e){console.warn(e)}}try{if(cur==='map')draw()}catch(e){}}
+
+/* ---------- forms ---------- */
+function spaPileForm(p,after){const isNew=!p;p=p||{name:'SP-'+String(spaPiles().length+1).padStart(2,'0'),cls:'stock',mat:'',base:'toe',rl:''};const ov=sheetOpen(isNew?'New stockpile / waste pile':'Edit '+p.name),c=ov.body;
+  const nm=h('input',{value:p.name}),cl=h('select',{},h('option',{value:'stock',selected:p.cls!=='waste'},'🟫 Stockpile (useful material)'),h('option',{value:'waste',selected:p.cls==='waste'},'⬛ Waste (to be removed)')),mt=h('input',{value:p.mat||'',placeholder:'Sand, rock, mixed, soil…',list:'spaMat'}),
+    bs=h('select',{},...Object.entries(SPA_BASE).map(([k,v])=>h('option',{value:k,selected:(p.base||'toe')===k},v))),rl=h('input',{type:'number',step:'0.001',value:p.rl||'',placeholder:'e.g. 646.400',dir:'ltr'}),rlw=h('label',{class:'f',style:'display:'+((p.base||'toe')==='rl'?'':'none')},h('span',{},'Base RL (m)'),rl),
+    hint=h('div',{class:'mut',style:'font-size:12px;margin-top:-4px'});const hs=()=>{rlw.style.display=bs.value==='rl'?'':'none';hint.textContent={toe:'The volume is measured from a surface through the TOE points (bottom edge). Without codes, the outer points are used.',ngl:'The volume is measured from the natural ground (NGL) of the app under the pile.',rl:'The volume is measured from one flat level.',gsv:'Survey the ground before dumping (kind “Ground before dumping”) – the volume is measured from it.'}[bs.value]};bs.onchange=hs;hs();
+  c.replaceChildren(h('div',{class:'card'},h('label',{class:'f'},h('span',{},'Name'),nm),h('label',{class:'f'},h('span',{},'Type'),cl),h('label',{class:'f'},h('span',{},'Material'),mt),h('datalist',{id:'spaMat'},...['Sand','Rock','Mixed material','Soil','Selected fill','Base course','Asphalt waste','Concrete waste'].map(v=>h('option',{value:v}))),
+      h('label',{class:'f'},h('span',{},'Volume measured from'),bs),hint,rlw,
+      h('div',{class:'row',style:'gap:8px;margin-top:10px'},h('button',{class:'btn pri',style:'flex:1',onclick:()=>{if(!guard())return;const v=nm.value.trim();if(!v){toast('Enter a name');return}
+        if(isNew){p={id:'k'+uid(),name:v,cls:cl.value,mat:mt.value.trim(),base:bs.value,rl:+rl.value||'',u:Date.now()};(M.spk=M.spk||[]).push(p)}else Object.assign(p,{name:v,cls:cl.value,mat:mt.value.trim(),base:bs.value,rl:+rl.value||'',u:Date.now()});
+        saveMeta();SPAC.delete(p.id);ov.close();if(isNew)spaSurvForm(p,null,after);else if(after)after(p)}},isNew?'Next – add the survey ›':'Save'),h('button',{class:'btn',onclick:ov.close},'Cancel'))))}
+function spaSurvForm(p,s,after){const isNew=!s,S0=spaSurvs(p).filter(x=>x.kind!=='ground');s=s||{date:today(),surveyor:lsGet('as2_lastwho','Muhammad Sheraz Abbasi'),kind:S0.length?'rem':'first',note:''};const ov=sheetOpen((isNew?'New as-built · ':'Edit as-built · ')+p.name),c=ov.body;let P=null;
+  const dt=h('input',{type:'date',value:s.date}),who=surveyorNames(),sw=h('select',{},...who.map(n=>h('option',{value:n,selected:n===s.surveyor},n)),h('option',{value:'__o'},'Other…')),swo=h('input',{placeholder:'Surveyor name',style:'display:none;margin-top:6px'});if(s.surveyor&&!who.includes(s.surveyor)){sw.value='__o';swo.value=s.surveyor;swo.style.display=''}sw.onchange=()=>{swo.style.display=sw.value==='__o'?'':'none'};
+  const kd=h('select',{},...Object.entries(SPA_KIND).map(([k,v])=>h('option',{value:k,selected:s.kind===k},v))),nt=h('input',{value:s.note||'',placeholder:'Where it went / truck ref / WIR no.'}),
+    ta=h('textarea',{rows:5,placeholder:'Paste points: Pt, N, E, Z, Code\n1, 2764100.250, 663900.125, 646.410, TOE\n2, 2764105.100, 663902.300, 650.880, TOP',style:'width:100%;font-family:monospace;font-size:12px',dir:'ltr'}),inf=h('div',{class:'mut',style:'font-size:12.5px;margin-top:6px'}),
+    fi=h('input',{type:'file',accept:'.csv,.txt,.xlsx,.xls,.pnt,.gsi',style:'display:none',onchange:async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{ta.value=/\.xls/i.test(f.name)?await xlsxText(f):await f.text();chk()}catch(x){toast('Could not read the file: '+x.message)}}});
+  const chk=()=>{P=spaParse(ta.value);if(!P.length){inf.textContent=ta.value.trim()?'✗ No points found – use: Pt, N, E, Z, Code':'';inf.style.color='';return}const cnt={toe:0,top:0,sp:0};P.forEach(q=>cnt[spaCode(spaPt(q).code)]++);
+    let warn='';const o=SPAC.get(p.id);if(o&&o.ok&&p.c0){const inn=P.filter(q=>inPoly(q.e,q.n,p.c0)).length;if(inn<P.length*0.3)warn=' · ⚠ most points are outside this pile – right pile?'}
+    const zs=P.map(q=>q.z);inf.textContent='✔ '+P.length+' points · '+cnt.toe+' TOE · '+cnt.top+' TOP · '+cnt.sp+' other · RL '+Math.min(...zs).toFixed(2)+' – '+Math.max(...zs).toFixed(2)+warn;inf.style.color=warn?'#ffb020':'#3ecf8e'};ta.oninput=chk;
+  if(!isNew)spaPts(s).then(L=>{ta.value=L.map(q=>[q.id,q.n.toFixed(3),q.e.toFixed(3),q.z.toFixed(3),q.code].filter(v=>v!=='').join(', ')).join('\n');chk()});
+  c.replaceChildren(h('div',{class:'card'},h('div',{class:'row',style:'gap:8px;flex-wrap:wrap'},h('label',{class:'f',style:'flex:1;min-width:140px'},h('span',{},'Date'),dt),h('label',{class:'f',style:'flex:1;min-width:160px'},h('span',{},'Kind'),kd)),
+      h('label',{class:'f'},h('span',{},'Surveyor'),sw,swo),h('label',{class:'f'},h('span',{},'Note'),nt)),
+    h('div',{class:'card'},h('b',{},'Survey points'),h('div',{class:'mut',style:'font-size:12px;margin:4px 0 8px'},'Codes: TOE = bottom edge · TOP = top edge · anything else = spot level. For a removal, survey the part that changed (or the whole pile) – the rest stays as before.'),
+      h('div',{class:'row',style:'gap:6px;margin-bottom:6px'},h('button',{class:'btn sm pri',onclick:()=>fi.click()},'📂 CSV / TXT / Excel'),fi),ta,inf),
+    h('div',{class:'row',style:'gap:8px'},h('button',{class:'btn pri',style:'flex:1',onclick:async()=>{if(!guard())return;chk();if(!P||P.length<3){toast('At least 3 points are needed');return}const who_=sw.value==='__o'?swo.value.trim():sw.value;
+        const o={date:dt.value||today(),kind:kd.value,surveyor:who_||'Survey team',note:nt.value.trim(),n:P.length,u:Date.now()};let id;
+        if(isNew){id='q'+uid();(M.spks=M.spks||[]).push(Object.assign({id,pile:p.id},o))}else{id=s.id;Object.assign((M.spks||[]).find(x=>x.id===id)||s,o)}
+        await dbPut('pts:'+id,P);PTS[id]=P;lsSet('as2_lastwho',o.surveyor);saveMeta();cloudPushPts(id);SPAC.delete(p.id);ov.close();toast('As-built saved');await spaCalc(p);try{draw()}catch(e){}if(after)after(p);else spaOpen(p)}},'Save as-built'),h('button',{class:'btn',onclick:ov.close},'Cancel')))}
+
+/* ---------- pile record ---------- */
+let SPAV={mode:'h',iv:0.5,j:-1,sec:null,pick:null};
+async function spaOpen(p){const ov=sheetOpen('⛰ '+p.name),c=ov.body;c.replaceChildren(h('div',{class:'mut'},'Building the surfaces…'));let o;try{o=await spaCalc(p)}catch(e){c.replaceChildren(h('div',{class:'card'},'Could not build: '+e.message));return}
+  const ed=canEdit(),f0=v=>fmt(Math.round(v||0)),S=spaSurvs(p);
+  const head=h('div',{class:'card',style:'border-left:5px solid '+SPA_COL[p.cls||'stock']},h('div',{class:'row',style:'gap:8px;align-items:center;flex-wrap:wrap'},h('b',{style:'font-size:17px;flex:1'},p.name),h('span',{class:'flb',style:'background:'+(p.cls==='waste'?'#5b6470':'#a8692f')},p.cls==='waste'?'Waste':'Stockpile'),p.mat?h('span',{class:'flb',style:'background:#3b4a5a'},p.mat):null),
+    h('div',{class:'mut',style:'font-size:12px;margin-top:4px'},'Measured from: '+SPA_BASE[o.bm||p.base||'toe']+(o.bnote?' ('+o.bnote+')':'')+' · '+S.length+' survey'+(S.length===1?'':'s')));
+  if(!o.ok){c.replaceChildren(head,h('div',{class:'card mut'},o.msg||'Add an as-built survey of this pile.'),ed?h('button',{class:'btn pri',onclick:()=>{ov.close();spaSurvForm(p)}},'+ Add as-built'):null);return}
+  const T=spaTot(o),st=o.steps,L=st[st.length-1];if(SPAV.j<0||SPAV.j>=st.length||SPAV.pid!==p.id){SPAV.j=st.length-1;SPAV.sec=spaSecDefault(o);SPAV.pid=p.id}
+  const kk=(v,t,col)=>h('div',{class:'k'},h('b',{style:col?'color:'+col:''},v),h('small',{},t));
+  const tiles=h('div',{class:'kk k4',style:'margin-bottom:10px'},kk(f0(T.now)+' m³','on site now','#d9a066'),kk(f0(T.first)+' m³','first as-built ('+dmy(st[0].s.date)+')'),kk(f0(T.rem)+' m³','removed so far','#3ecf8e'),kk((T.first>0?Math.round(T.rem/T.first*100):0)+'%','of the first removed'),
+    kk(f0(L.foot)+' m²','footprint now'),kk(L.hmax.toFixed(2)+' m','max height'),kk(L.top.toFixed(2),'top RL'),T.add>1?kk(f0(T.add)+' m³','added later','#74c0fc'):kk(String(st.length),'as-builts'));
+  const pc=T.first>0?Math.min(100,T.rem/T.first*100):0,bar=h('div',{style:'height:10px;border-radius:6px;background:rgba(127,127,127,.25);overflow:hidden;margin:-2px 0 10px'},h('i',{style:'display:block;height:100%;width:'+pc.toFixed(1)+'%;background:#3ecf8e'}));
+  const cv=h('canvas',{style:'width:100%;height:330px;border-radius:10px;display:block;touch-action:none'}),cs=h('canvas',{style:'width:100%;height:170px;border-radius:10px;display:block;margin-top:8px'});
+  const redraw=()=>{spaPlan(cv,o,SPAV.j,SPAV.mode,SPAV.iv,SPAV.sec,{cls:p.cls});spaSection(cs,o,SPAV.j,SPAV.sec)};
+  const sel=h('select',{style:'width:auto',onchange:e=>{SPAV.j=+e.target.value;spaOpen(p)}},...st.map((t,k)=>h('option',{value:k,selected:k===SPAV.j},dmy(t.s.date)+' · '+SPA_KIND[t.s.kind])));
+  const mb=(k,t)=>h('button',{class:'btn sm'+(SPAV.mode===k?' pri':''),onclick:()=>{SPAV.mode=k;spaOpen(p)}},t);
+  const ivs=h('select',{style:'width:auto',onchange:e=>{SPAV.iv=+e.target.value;redraw()}},...[0.25,0.5,1,2].map(v=>h('option',{value:v,selected:v===SPAV.iv},v+' m')));
+  const secB=h('button',{class:'btn sm',onclick:()=>{SPAV.pick=[];secB.textContent='Tap point A on the plan…';}},'✂ New section');
+  cv.addEventListener('click',e=>{if(!SPAV.pick||!cv.__F)return;const r=cv.getBoundingClientRect(),[E,N]=cv.__F.I(e.clientX-r.left,e.clientY-r.top);SPAV.pick.push([E,N]);if(SPAV.pick.length===1){secB.textContent="Now tap point A'…"}else{SPAV.sec=SPAV.pick;SPAV.pick=null;secB.textContent='✂ New section';redraw()}});
+  const cur_=st[SPAV.j];const chg=SPAV.j>0?h('div',{class:'mut',style:'font-size:12.5px;margin-top:6px'},'Since '+dmy(st[SPAV.j-1].s.date)+': ',h('b',{style:'color:#3ecf8e'},'removed '+f0(cur_.rem)+' m³'),cur_.add>1?h('b',{style:'color:#74c0fc'},' · added '+f0(cur_.add)+' m³'):'',' · surveyed '+f0(cur_.cov)+' m²'):null;
+  const plan=h('div',{class:'card'},h('div',{class:'row',style:'gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px'},sel,mb('h','Contours'),mb('chg',SPAV.j?'Removed / added':'Height'),SPAV.mode==='h'?ivs:null,secB),cv,h('div',{class:'mut',style:'font-size:11.5px;margin-top:4px'},h('b',{style:'color:#ff9f1c'},'● TOE'),'  ',h('b',{style:'color:#e03131'},'● TOP'),'  · spot  — pile edge  ',h('b',{style:'color:#2a7bff'},"┅ section A–A'")),chg,
+    h('b',{style:'display:block;margin-top:10px'},"Section A–A'"),cs,h('div',{class:'mut',style:'font-size:11.5px;margin-top:2px'},'brown = this as-built · blue dashed = the one before · dotted = first as-built · grey dashed = base'));
+  const tb=h('div',{class:'card'},h('b',{},'As-built history'),h('div',{style:'overflow:auto;margin-top:6px'},h('table',{class:'flt'},h('tr',{},...['#','Date','Kind','Surveyor','Points','On site m³','Removed m³','Added m³','Note',''].map(x=>h('th',{},x))),
+    ...st.map((t,k)=>h('tr',{class:k===SPAV.j?'dn':'',style:'cursor:pointer',onclick:ev=>{if(ev.target.closest('button'))return;SPAV.j=k;spaOpen(p)}},h('td',{},k+1),h('td',{},dmy(t.s.date)),h('td',{},SPA_KIND[t.s.kind]),h('td',{},t.s.surveyor||'–'),h('td',{},t.n),h('td',{},h('b',{},f0(t.vol))),h('td',{style:'color:#3ecf8e'},k?f0(t.rem):'–'),h('td',{style:'color:#74c0fc'},k?f0(t.add):'–'),h('td',{},t.s.note||''),
+      h('td',{},ed?h('span',{style:'white-space:nowrap'},h('button',{class:'btn sm',onclick:()=>{ov.close();spaSurvForm(p,t.s)}},'✎'),h('button',{class:'btn sm',style:'color:#ff6b6b',onclick:()=>{if(!guard()||!confirm('Delete the as-built of '+dmy(t.s.date)+'?'))return;M.del[t.s.id]=Date.now();saveMeta();cloudDelPts(t.s.id);SPAC.delete(p.id);SPAV.j=-1;spaOpen(p)}},'🗑')):null))),
+    o.G0?h('tr',{},h('td',{},'–'),h('td',{},dmy(o.G0.date)),h('td',{},SPA_KIND.ground),h('td',{},o.G0.surveyor||'–'),h('td',{},o.G0.n||''),h('td',{colspan:5},'used as the base')):null,
+    h('tr',{class:'dn'},h('td',{colspan:5},'Total'),h('td',{},h('b',{},f0(T.now))),h('td',{},h('b',{},f0(T.rem))),h('td',{},f0(T.add)),h('td',{colspan:2})))));
+  const acts=h('div',{class:'row',style:'gap:6px;flex-wrap:wrap;margin:4px 0 10px'},ed?h('button',{class:'btn pri',onclick:()=>{ov.close();spaSurvForm(p)}},'+ New as-built (after removal)'):null,h('button',{class:'btn',onclick:()=>spaPdf(p)},'📄 PDF report'),h('button',{class:'btn',onclick:()=>spaCsv(p,o)},'📊 Excel (CSV)'),
+    h('button',{class:'btn',onclick:()=>{ov.close();show('map');setTimeout(()=>{fitTo(o.poly.map(q=>({e:q[0],n:q[1]})));draw()},80)}},'📍 Map'),ed?h('button',{class:'btn',onclick:()=>{ov.close();spaPileForm(p,q=>spaOpen(q))}},'✎ Edit pile'):null,
+    ed?h('button',{class:'btn',style:'color:#ff6b6b',onclick:()=>{if(!guard()||!confirm('Delete '+p.name+' and all its as-builts?'))return;p.del=true;p.u=Date.now();saveMeta();SPAC.delete(p.id);ov.close();try{draw()}catch(e){};spaList()}},'🗑 Delete pile'):null);
+  c.replaceChildren(head,tiles,bar,acts,plan,tb,h('div',{class:'mut',style:'font-size:11.5px'},'How it is measured: each as-built becomes a TIN surface (0.'+String(o.R.r.toFixed(2)).split('.')[1]+' m cells). A later as-built replaces the earlier surface only where it was surveyed. On site = surface − base. Removed = how much the surface went down since the as-built before.'));
+  setTimeout(redraw,30)}
+
+/* ---------- list ---------- */
+async function spaList(){const ov=sheetOpen('⛰ Stockpile & waste as-builts'),c=ov.body;c.replaceChildren(h('div',{class:'mut'},'Measuring the piles…'));const PL=spaPiles(),R=[];for(const p of PL){let o=null;try{o=await spaCalc(p)}catch(e){}R.push({p,o,t:spaTot(o)})}
+  const f0=v=>fmt(Math.round(v||0)),sum=k=>R.filter(r=>(r.p.cls||'stock')===k).reduce((a,r)=>({now:a.now+r.t.now,rem:a.rem+r.t.rem,first:a.first+r.t.first}),{now:0,rem:0,first:0}),A=sum('stock'),W=sum('waste');
+  const kk=(v,t,col)=>h('div',{class:'k'},h('b',{style:col?'color:'+col:''},v),h('small',{},t));
+  c.replaceChildren(...nn(h('div',{class:'kk k4',style:'margin-bottom:10px'},kk(f0(A.now)+' m³','🟫 stockpile on site','#d9a066'),kk(f0(A.rem)+' m³','stockpile removed','#3ecf8e'),kk(f0(W.now)+' m³','⬛ waste on site','#c3cad2'),kk(f0(W.rem)+' m³','waste removed','#3ecf8e')),
+    canEdit()?h('button',{class:'btn pri',style:'width:100%;margin-bottom:10px',onclick:()=>{ov.close();spaPileForm(null)}},'+ New stockpile / waste pile'):null,
+    ...R.map(({p,o,t})=>{const cv=h('canvas',{style:'width:86px;height:70px;border-radius:8px;flex:none'});if(o&&o.ok)setTimeout(()=>spaPlan(cv,o,o.steps.length-1,'h',1,null,{cls:p.cls,pts:false,W:86,H:70,mini:1}),20);const last=o&&o.ok?o.steps[o.steps.length-1].s.date:'',pc=t.first>0?Math.min(100,t.rem/t.first*100):0;
+      return h('div',{class:'card',style:'border-left:5px solid '+SPA_COL[p.cls||'stock']+';cursor:pointer',onclick:()=>{ov.close();SPAV.j=-1;spaOpen(p)}},h('div',{class:'row',style:'gap:10px;align-items:center'},cv,h('div',{style:'flex:1;min-width:0'},
+        h('div',{class:'row',style:'gap:6px;align-items:center'},h('b',{style:'font-size:15px;flex:1'},p.name),h('span',{class:'mono',style:'font-weight:800;color:'+SPA_COL[p.cls||'stock']},f0(t.now)+' m³')),
+        h('div',{class:'mut',style:'font-size:12px'},(p.cls==='waste'?'Waste':'Stockpile')+(p.mat?' · '+p.mat:'')+' · first '+f0(t.first)+' · removed '+f0(t.rem)+(last?' · last '+dmy(last):' · no survey yet')),
+        h('div',{style:'height:6px;border-radius:4px;background:rgba(127,127,127,.25);overflow:hidden;margin-top:5px'},h('i',{style:'display:block;height:100%;width:'+pc.toFixed(1)+'%;background:#3ecf8e'})))))}),
+    R.length?null:h('div',{class:'card mut'},'No pile yet. Press “+ New stockpile / waste pile”, then paste or import the as-built points (Pt, N, E, Z, Code). After each removal, add a new as-built – the removed quantity is worked out from the difference.'),
+    R.length?h('div',{class:'row',style:'gap:6px;margin-top:6px'},h('button',{class:'btn',onclick:()=>spaListPdf(R)},'📄 PDF – all piles')):null))}
+
+/* ---------- exports ---------- */
+function spaCsv(p,o){const rows=[['Pile','Type','Material','#','Date','Kind','Surveyor','Points','On site m3','Removed m3','Added m3','Footprint m2','Max height m','Top RL','Note']];o.steps.forEach((t,k)=>rows.push([p.name,p.cls==='waste'?'Waste':'Stockpile',p.mat||'',k+1,t.s.date,SPA_KIND[t.s.kind],t.s.surveyor||'',t.n,Math.round(t.vol),k?Math.round(t.rem):'',k?Math.round(t.add):'',Math.round(t.foot),t.hmax.toFixed(2),t.top.toFixed(3),t.s.note||'']));
+  download(p.name.replace(/[^\w-]+/g,'_')+'_asbuilts.csv','﻿'+rows.map(r=>r.map(v=>/[",\n]/.test(String(v))?'"'+String(v).replace(/"/g,'""')+'"':v).join(',')).join('\r\n'),'text/csv')}
+async function spaPdf(p){toast('Making the PDF…');try{const o=await spaCalc(p);if(!o.ok){toast('No as-built yet');return}await pdfLibs();const doc=new jspdf.jsPDF({unit:'mm',format:'a4'}),W=210,H=297,lg=await logoJ(),T=spaTot(o),st=o.steps,L=st[st.length-1],j=Math.min(SPAV.pid===p.id&&SPAV.j>=0?SPAV.j:st.length-1,st.length-1),sec=SPAV.pid===p.id&&SPAV.sec?SPAV.sec:spaSecDefault(o);
+  pdfBand(doc,W,'Stockpile as-built – '+p.name,(LG?'Logistics Area':'Khuzam 4')+' | '+(p.cls==='waste'?'Waste':'Stockpile')+(p.mat?' · '+p.mat:'')+' | '+dNice(today()),null,lg);
+  let y=pdfTiles(doc,12,37,W-24,[['on site now m3',fmt(Math.round(T.now)),[176,122,60]],['first as-built m3',fmt(Math.round(T.first))],['removed m3',fmt(Math.round(T.rem)),[31,157,85]],['footprint m2',fmt(Math.round(L.foot))],['max height m',L.hmax.toFixed(2)]]);
+  const cv=document.createElement('canvas');spaPlan(cv,o,j,'h',SPAV.iv||0.5,sec,{cls:p.cls,light:true,W:600,H:373,dp:2.4});doc.setFontSize(10);doc.setTextColor(...INKC);doc.setFont('helvetica','bold');doc.text('Plan & contours – as-built '+dmy(st[j].s.date)+' ('+SPA_KIND[st[j].s.kind]+')',12,y+5);doc.addImage(cv.toDataURL('image/jpeg',0.9),'JPEG',12,y+7,W-24,(W-24)*560/900);y+=9+(W-24)*560/900;
+  if(j>0){const c2=document.createElement('canvas');spaPlan(c2,o,j,'chg',0,null,{cls:p.cls,light:true,W:600,H:280,dp:2.4,pts:false});doc.text('Removed (red) / added (blue) since '+dmy(st[j-1].s.date)+': removed '+fmt(Math.round(st[j].rem))+' m3, added '+fmt(Math.round(st[j].add))+' m3',12,y+4);doc.addPage();pdfBand(doc,W,'Stockpile as-built – '+p.name,'change, section and history',null,lg);doc.addImage(c2.toDataURL('image/jpeg',0.9),'JPEG',12,37,W-24,(W-24)*420/900);y=39+(W-24)*420/900}
+  else if(y>200){doc.addPage();pdfBand(doc,W,'Stockpile as-built – '+p.name,'section and history',null,lg);y=37}
+  const c3=document.createElement('canvas');spaSection(c3,o,j,sec,{light:true,W:600,H:200,dp:2.4});doc.setFont('helvetica','bold');doc.text("Section A-A'",12,y+4);doc.addImage(c3.toDataURL('image/jpeg',0.9),'JPEG',12,y+6,W-24,(W-24)*300/900);y+=8+(W-24)*300/900;
+  doc.autoTable({startY:y+2,head:[['#','Date','Kind','Surveyor','Points','On site m3','Removed m3','Added m3','Note']],body:st.map((t,k)=>[k+1,dmy(t.s.date),SPA_KIND[t.s.kind],t.s.surveyor||'',t.n,fmt(Math.round(t.vol)),k?fmt(Math.round(t.rem)):'-',k?fmt(Math.round(t.add)):'-',t.s.note||'']).concat([['','Total','','','',fmt(Math.round(T.now)),fmt(Math.round(T.rem)),fmt(Math.round(T.add)),'']]).map(x=>x.map(v=>san_(String(v)))),theme:'grid',
+    styles:{fontSize:7.8,cellPadding:1.3,textColor:INKC,lineColor:[221,225,228]},headStyles:{fillColor:NAVY,textColor:255},alternateRowStyles:{fillColor:[248,249,251]},margin:{left:12,right:12,bottom:14}});
+  const yy=doc.lastAutoTable.finalY+5;doc.setFont('helvetica','normal');doc.setFontSize(7.5);doc.setTextColor(...MUTC);doc.text(san_('Volume measured from: '+SPA_BASE[o.bm]+(o.bnote?' ('+o.bnote+')':'')+'. Each as-built is a TIN surface; a later as-built replaces the earlier one only where surveyed. Removed = drop of the surface between as-builts.'),12,yy,{maxWidth:W-24});
+  pdfFoot(doc,W,H);await shareOrSave(doc.output('blob'),'Stockpile_'+p.name.replace(/[^\w-]+/g,'_')+'_'+today()+'.pdf','Stockpile as-built','Stockpile as-built '+p.name)}catch(e){toast('Could not make the PDF: '+e.message)}}
+async function spaListPdf(R){toast('Making the PDF…');try{await pdfLibs();const doc=new jspdf.jsPDF({unit:'mm',format:'a4'}),W=210,H=297,lg=await logoJ();const s=k=>R.filter(r=>(r.p.cls||'stock')===k).reduce((a,r)=>({n:a.n+r.t.now,r:a.r+r.t.rem}),{n:0,r:0}),A=s('stock'),Wt=s('waste');
+  pdfBand(doc,W,'Stockpile & waste as-builts',(LG?'Logistics Area':'Khuzam 4')+' | '+dNice(today())+' | '+R.length+' piles',null,lg);let y=pdfTiles(doc,12,37,W-24,[['stockpile on site m3',fmt(Math.round(A.n)),[176,122,60]],['stockpile removed m3',fmt(Math.round(A.r)),[31,157,85]],['waste on site m3',fmt(Math.round(Wt.n))],['waste removed m3',fmt(Math.round(Wt.r)),[31,157,85]]]);
+  doc.autoTable({startY:y+2,head:[['Pile','Type','Material','First m3','Removed m3','Added m3','On site m3','% removed','Last as-built']],body:R.map(r=>[r.p.name,r.p.cls==='waste'?'Waste':'Stockpile',r.p.mat||'',fmt(Math.round(r.t.first)),fmt(Math.round(r.t.rem)),fmt(Math.round(r.t.add)),fmt(Math.round(r.t.now)),(r.t.first>0?Math.round(r.t.rem/r.t.first*100):0)+'%',r.o&&r.o.ok?dmy(r.o.steps[r.o.steps.length-1].s.date):'-']).map(x=>x.map(v=>san_(String(v)))),theme:'grid',
+    styles:{fontSize:8,cellPadding:1.4,textColor:INKC,lineColor:[221,225,228]},headStyles:{fillColor:NAVY,textColor:255},alternateRowStyles:{fillColor:[248,249,251]},margin:{left:12,right:12,bottom:14}});
+  pdfFoot(doc,W,H);await shareOrSave(doc.output('blob'),'Stockpiles_'+today()+'.pdf','Stockpile as-builts','Stockpile & waste as-builts')}catch(e){toast('Could not make the PDF: '+e.message)}}
 
 /* ---------------- STOCKPILE REGISTER ---------------- */
 const piles=()=>(M.piles||[]).filter(p=>!p.del);
@@ -8601,7 +8808,13 @@ function rPile(){const el=$('#p-pile');if(!el)return;const W=WASTE_STOCK||{phase
     h('div',{class:'row',style:'gap:6px;margin-top:8px'},h('button',{class:'btn sm pri',onclick:()=>pileDrawStart()},'+ Draw a pile on the map'),h('button',{class:'btn sm',onclick:()=>pileSheet()},'Open register'))]);
   const wl=boxA('truck','Removal WIRs – what was removed',[h('div',{class:'mut',style:'font-size:12px;margin-bottom:6px'},'Each removal survey (WIR) = ground after removal minus the pile measured at NGL. Choose what was removed there.'),S.wir.length?h('div',{style:'overflow:auto;max-height:340px'},h('table',{class:'flt'},h('tr',{},...['WIR','Date','Area','Removed (m³)','Material'].map(x=>h('th',{},x))),...S.wir.slice().reverse().map(s=>h('tr',{},h('td',{style:'cursor:pointer',onclick:()=>survSheet(s)},h('b',{},s.wir?String(s.wir).padStart(4,'0'):'–')),h('td',{},dmy(s.date)),h('td',{},(survArea(s)||'').split(' · ')[0]),h('td',{},STAT[s.id]&&STAT[s.id].vc?f0(STAT[s.id].vc):'–'),h('td',{},h('select',{style:'width:auto',disabled:!canEdit(),onchange:e=>rmSet(s,e.target.value)},h('option',{value:'waste',selected:rmCls(s)==='waste'},'⬛ Waste'),h('option',{value:'stock',selected:rmCls(s)==='stock'},'🟫 Stockpile'))))))):h('div',{class:'mut'},'No removal surveys yet – in New survey choose Work = “Removal (waste / stockpile)”.')]);
   const BA=Object.entries(W.byArea||{}).map(([k,v])=>[k,typeof v==='number'?v:(v.vol||0)]).sort((a,b)=>b[1]-a[1]).slice(0,12);const ba=boxA('map','Biggest piles by area (pile survey)',[h('table',{class:'flt'},h('tr',{},h('th',{},'Area'),h('th',{},'Volume (m³)')),...BA.map(([k,v])=>h('tr',{},h('td',{},h('b',{},k)),h('td',{},f0(v)))))]);
-  el.replaceChildren(h('div',{class:'adash flp'},h('div',{class:'aph'},h('span',{html:aI('pile',26)}),h('h1',{},'Stockpile & waste manager'),h('small',{},'🟫 stockpile (useful material) and ⬛ waste kept apart · used / removed · still on site')),kps,
+  const SPL_=spaPiles(),sv_=k=>SPL_.filter(p=>(p.cls||'stock')===k).reduce((a,p)=>({n:a.n+(p.vol||0),r:a.r+(p.rem||0)}),{n:0,r:0}),sa_=sv_('stock'),sw_=sv_('waste');
+  const spab=h('div',{class:'ab abx',style:'border-color:#d9a066'},h('div',{class:'aht'},h('span',{class:'ahi',html:aI('pile',18)}),h('b',{style:'color:#d9a066'},'⛰ Stockpile & waste as-builts (survey surfaces)')),
+    h('div',{class:'mut',style:'font-size:12.5px;margin-bottom:6px'},'Import the as-built points of each pile – contours, shape, section and m³. After each removal add a new as-built: removed = the difference.'),
+    h('table',{class:'flt'},h('tr',{},h('th',{},''),h('th',{},'On site m³'),h('th',{},'Removed m³'),h('th',{},'Piles')),h('tr',{},h('td',{},'🟫 Stockpile'),h('td',{},h('b',{},f0(sa_.n))),h('td',{style:'color:#3ee08f'},f0(sa_.r)),h('td',{},String(SPL_.filter(p=>(p.cls||'stock')==='stock').length))),h('tr',{},h('td',{},'⬛ Waste'),h('td',{},h('b',{},f0(sw_.n))),h('td',{style:'color:#3ee08f'},f0(sw_.r)),h('td',{},String(SPL_.filter(p=>p.cls==='waste').length)))),
+    SPL_.length?h('div',{style:'display:flex;gap:6px;flex-wrap:wrap;margin-top:8px'},...SPL_.map(p=>h('button',{class:'btn sm',onclick:()=>{SPAV.j=-1;spaOpen(p)}},'⛰ '+p.name+' · '+f0(p.vol)+' m³'))):null,
+    h('div',{class:'row',style:'gap:6px;margin-top:8px;flex-wrap:wrap'},canEdit()?h('button',{class:'btn sm pri',onclick:()=>spaPileForm(null)},'+ New pile as-built'):null,h('button',{class:'btn sm',onclick:()=>spaList()},'Open all piles ›')));
+  el.replaceChildren(h('div',{class:'adash flp'},h('div',{class:'aph'},h('span',{html:aI('pile',26)}),h('h1',{},'Stockpile & waste manager'),h('small',{},'🟫 stockpile (useful material) and ⬛ waste kept apart · used / removed · still on site')),spab,kps,
     h('div',{class:'sg2p'},side('stock','🟫 Stockpile – useful material','pile','#d9a066','#d9a066'),side('waste','⬛ Waste stockpile – to be removed','exc','#9aa3ad','#6b7380')),h('div',{class:'sg3'},cls,reg,wl),h('div',{class:'sg3'},ba)))}
 
 /* ---------- BM & control points ---------- */
