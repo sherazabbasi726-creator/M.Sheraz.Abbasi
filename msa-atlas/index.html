@@ -4246,7 +4246,7 @@ function despike(R){let C=R.slice();for(let pass=0;pass<6;pass++){let ch=false;c
 
 
 /* ============================== VERSION AND UPDATE ============================== */
-const APPV='21.4',APPD='8 Dec 2026';
+const APPV='21.5',APPD='8 Dec 2026';
 const cmpV=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d}return 0};
 async function doUpdate(){toast('Updating…');try{for(const k of await caches.keys())if(k.startsWith(MSA?'msa-':'as2-'))await caches.delete(k)}catch(e){}try{const r=await navigator.serviceWorker.getRegistration(MSA?'./':'./alomaier');if(r)await r.update()}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function checkUpdate(manual){if(location.protocol==='file:'&&!manual)return;if(!navigator.onLine){if(manual)toast('No internet – cannot check now');return}
@@ -10194,7 +10194,7 @@ function planParse(text,say){const L=text.split(/\r?\n/),n=L.length>>1,code=new 
       case 'SPLINE':{if(o.v.length>1)P.push([ly,0,o.v.map(X)]);break}
       case 'CIRCLE':{const r=+g['40'];if(r>0)P.push([ly,1,arcPts(+g['10'],+g['20'],r,0,360).slice(0,-1).map(X)]);break}
       case 'ARC':{const r=+g['40'];if(r>0)P.push([ly,0,arcPts(+g['10'],+g['20'],r,+g['50']||0,+g['51']||360).map(X)]);break}
-      case 'TEXT':case 'MTEXT':{let s=String(g['1']||'').replace(/\\P/g,' ').replace(/\\[A-Za-z][^;\\]*;/g,'').replace(/[{}]/g,'').replace(/%%[cdp]/gi,'').trim();if(!s)break;const q=X([+g['10'],+g['20']]);const h=(+g['40']||1)*(tf&&tf.sc||1);if(isFinite(q[0]))T.push([ly,q[0],q[1],h,(+g['50']||0)+(tf&&tf.rot||0),s.slice(0,60)]);break}
+      case 'TEXT':case 'MTEXT':case 'ATTRIB':{if(o.t==='ATTRIB'&&((+g['70']||0)&1))break;if(o.t!=='MTEXT'&&(+g['72']||+g['73']||+g['74'])&&g['11']!=null&&isFinite(+g['11'])){g['10']=g['11'];g['20']=g['21']}let s=String((o.t==='MTEXT'?(g['3']||''):'')+(g['1']||'')).replace(/\\P/g,' ').replace(/\\[A-Za-z][^;\\]*;/g,'').replace(/[{}]/g,'').replace(/%%[cdp]/gi,'').trim();if(!s)break;const q=X([+g['10'],+g['20']]);const h=(+g['40']||1)*(tf&&tf.sc||1);if(isFinite(q[0]))T.push([ly,q[0],q[1],h,(+g['50']||0)+(tf&&tf.rot||0),s.slice(0,60)]);break}
       case 'INSERT':{if(depth>3)break;const B=blocks.get(String(g['2']||'').trim());if(!B||!B.e.length)break;const sx=+g['41']||1,sy=+g['42']||1,rot=(+g['50']||0)*Math.PI/180,ix=+g['10'],iy=+g['20'],cs=Math.cos(rot),sn=Math.sin(rot);
         const t2=q=>{const x0=(q[0]-B.bx)*sx,y0=(q[1]-B.by)*sy;return X([ix+x0*cs-y0*sn,iy+x0*sn+y0*cs])};t2.sc=Math.abs(sx)*(tf&&tf.sc||1);t2.rot=(+g['50']||0)+(tf&&tf.rot||0);for(const e of B.e)emit(e,t2,ly,depth+1);break}}};
   for(const o of ents)emit(o,null,null,0);
@@ -10205,20 +10205,39 @@ function planParse(text,say){const L=text.split(/\r?\n/),n=L.length>>1,code=new 
   const E0=Math.floor(e0),N0=Math.floor(n0),LN=[...new Set(P2.map(p=>p[0]).concat(T2.map(t=>t[0])))],li=new Map(LN.map((x,i)=>[x,i]));
   const pk=v=>{const o=[];let pe=0,pn=0;for(const q of v){const a=Math.round((q[0]-E0)*10),b=Math.round((q[1]-N0)*10);if(o.length&&a===pe&&b===pn)continue;o.push(a,b);pe=a;pn=b}return o};
   return {v:1,t:new Date().toISOString(),E0,N0,bb:[e0,n0,e1,n1],L:LN,C:LN.map(x=>layCol[x]==null?7:layCol[x]),P:P2.map(p=>[li.get(p[0]),p[1],pk(p[2])]).filter(p=>p[2].length>=4),T:T2.map(t=>[li.get(t[0]),Math.round((t[1]-E0)*10),Math.round((t[2]-N0)*10),+t[3].toFixed(2),Math.round(t[4]),t[5]]),nb:blocks.size}}
-function planBuild(){PLANP=null;if(!PLAN)return;const byC=new Map();for(const p of PLAN.P){const L=PLAN.L[p[0]];if(PLANOFF.has(L))continue;const col=aciCol(PLAN.C[p[0]]);let path=byC.get(col);if(!path)byC.set(col,path=new Path2D());const v=p[2];path.moveTo(v[0]/10,v[1]/10);for(let i=2;i<v.length;i+=2)path.lineTo(v[i]/10,v[i+1]/10);if(p[1])path.closePath()}PLANP=byC}
+/* v21.5: the plan is cut into 250 m tiles, each with a path per colour at 4 levels of detail (0.1 / 0.6 / 2.5 / 10 m) – only tiles on screen are drawn, and zoomed out uses the light level */
+const PLAN_TOL=[1,6,25,100],PLAN_TS=2500;
+function planBuild(){PLANP=null;if(!PLAN)return;const tiles=new Map();
+  for(const p of PLAN.P){const L=PLAN.L[p[0]];if(PLANOFF.has(L))continue;const col=aciCol(PLAN.C[p[0]]),v=p[2];let x0=1e12,y0=1e12,x1=-1e12,y1=-1e12;for(let i=0;i<v.length;i+=2){if(v[i]<x0)x0=v[i];if(v[i]>x1)x1=v[i];if(v[i+1]<y0)y0=v[i+1];if(v[i+1]>y1)y1=v[i+1]}
+    const key=Math.floor((x0+x1)/2/PLAN_TS)+'_'+Math.floor((y0+y1)/2/PLAN_TS);let T=tiles.get(key);if(!T)tiles.set(key,T={b:[1e12,1e12,-1e12,-1e12],L:PLAN_TOL.map(()=>new Map())});T.b=[Math.min(T.b[0],x0),Math.min(T.b[1],y0),Math.max(T.b[2],x1),Math.max(T.b[3],y1)];const sz=Math.max(x1-x0,y1-y0);
+    PLAN_TOL.forEach((tol,li)=>{if(li&&sz<tol*1.5)return;const M_=T.L[li];let path=M_.get(col);if(!path)M_.set(col,path=new Path2D());let px=v[0],py=v[1];path.moveTo(px/10,py/10);let n=1;for(let i=2;i<v.length;i+=2){const last=i===v.length-2;if(!last&&Math.abs(v[i]-px)<tol&&Math.abs(v[i+1]-py)<tol)continue;path.lineTo(v[i]/10,v[i+1]/10);px=v[i];py=v[i+1];n++}if(p[1])path.closePath()})}
+  PLANP=[...tiles.values()].map(T=>({b:T.b.map(x=>x/10),L:T.L}))}
 const PLAN_STYLES={cad:{n:'Faint (old)',w:1.1,a:0.6},bright:{n:'Bright colours',w:1.8,a:1,lift:1,tx:'#ffffff'},halo:{n:'✨ Clear (recommended)',w:1.8,a:1,lift:1,halo:1,tx:'#ffffff'},mono:{n:'All yellow',w:1.8,a:1,halo:1,mono:'#ffe14d',tx:'#ffe14d'},dim:{n:'Plan on top (map dimmed)',w:1.8,a:1,lift:1,halo:1,dim:0.55,tx:'#ffffff'}};
 let PLANSK=null;function PLANSTY(){if(PLANSK==null){try{PLANSK=JSON.parse(localStorage.getItem('as2_plansty')||'null')}catch(e){}PLANSK=PLANSK||'halo'}return PLAN_STYLES[PLANSK]||PLAN_STYLES.halo}
 const PLANLC=new Map();function planLift(c){let r=PLANLC.get(c);if(r)return r;const d=document.createElement('canvas').getContext('2d');d.fillStyle=c;const hx=d.fillStyle;let R=parseInt(hx.slice(1,3),16),G=parseInt(hx.slice(3,5),16),B=parseInt(hx.slice(5,7),16);const l=(0.299*R+0.587*G+0.114*B);if(l<150){const k=(150-l)/(255-l);R+=(255-R)*k;G+=(255-G)*k;B+=(255-B)*k}r='rgb('+(R|0)+','+(G|0)+','+(B|0)+')';PLANLC.set(c,r);return r}
-function planDraw(x){if(!PLAN||!LYRV.plan)return;if(!PLANP)planBuild();const c=$('#map'),dp=devicePixelRatio||1,s=view.s,cw=c.width/dp,ch=c.height/dp;
+let PLANBM=null;
+function planBmp(sty,dp){if(!PLAN||!PLANP)return 0;const key=PLANSK+'|'+[...PLANOFF].join(',');if(PLANBM&&PLANBM.src===PLANP&&PLANBM.key===key)return PLANBM.sc;
+  const [e0,n0,e1,n1]=PLAN.bb,W=e1-e0,H=n1-n0,sc=Math.min(1,2048/Math.max(W,H,1)),cw=Math.ceil(W*sc)+4,ch=Math.ceil(H*sc)+4;if(cw<8||ch<8)return 0;
+  const cv=document.createElement('canvas');cv.width=cw;cv.height=ch;const x=cv.getContext('2d');x.setTransform(sc,0,0,-sc,(PLAN.E0-e0)*sc+2,(n1-PLAN.N0)*sc+2);x.lineJoin='round';x.lineCap='round';x.globalAlpha=sty.a;const li=sc<0.12?3:sc<0.5?2:1,lw=Math.max(1,sty.w*0.75)/sc;
+  if(sty.halo){x.strokeStyle='rgba(0,0,0,.7)';x.lineWidth=lw+1.6/sc;for(const t of PLANP)for(const path of t.L[li].values())x.stroke(path)}
+  x.lineWidth=lw;for(const t of PLANP)for(const [col,path] of t.L[li]){x.strokeStyle=sty.mono||(sty.lift?planLift(col):col);x.stroke(path)}
+  PLANBM={cv,sc,e0:e0-2/sc,n0:n1-(ch-2)/sc,e1:e0+(cw-2)/sc,n1:n1+2/sc,src:PLANP,key};return sc}
+function planDraw(x){if(!PLAN||!LYRV.plan)return;if(!PLANP)planBuild();if(!PLANP)return;const c=$('#map'),dp=devicePixelRatio||1,s=view.s,cw=c.width/dp,ch=c.height/dp;
   const sty=PLANSTY();if(sty.dim>0){x.save();x.setTransform(dp,0,0,dp,0,0);x.fillStyle='rgba(6,10,22,'+sty.dim+')';x.fillRect(0,0,cw,ch);x.restore()}
-  x.save();x.setTransform(dp*s,0,0,-dp*s,dp*((PLAN.E0-view.e)*s+cw/2),dp*((view.n-PLAN.N0)*s+ch/2));x.lineJoin='round';x.lineCap='round';const lw=sty.w*(s>0.8?1:0.75)/s;
-  if(sty.halo){x.shadowColor='rgba(0,0,0,.95)';x.shadowBlur=3*dp;x.shadowOffsetX=0;x.shadowOffsetY=0}
-  x.globalAlpha=sty.a;x.lineWidth=lw;for(const [col,path] of PLANP){x.strokeStyle=sty.mono||(sty.lift?planLift(col):col);x.stroke(path)}x.restore();
+  const [we0,wn1]=S2W(-10,-10),[we1,wn0]=S2W(cw+10,ch+10),bx0=we0-PLAN.E0,bx1=we1-PLAN.E0,by0=wn0-PLAN.N0,by1=wn1-PLAN.N0;
+  /* zoomed out: the whole plan drawn once into a picture (max 2048 px), then only the picture is moved */
+  if(s*dp<=planBmp(sty,dp)){const B_=PLANBM;x.save();x.setTransform(dp,0,0,dp,0,0);x.imageSmoothingEnabled=true;const [u0,v0]=W2S(B_.e0,B_.n1),[u1,v1]=W2S(B_.e1,B_.n0);x.drawImage(B_.cv,u0,v0,u1-u0,v1-v0);x.restore();return}
+  const pxm=1/s,li=pxm*1.2<0.6?0:pxm*1.2<2.5?1:pxm*1.2<10?2:3;/* level: what is under ~1 px */
+  const vis=PLANP.filter(t=>!(t.b[2]<bx0||t.b[0]>bx1||t.b[3]<by0||t.b[1]>by1));if(!vis.length)return;
+  x.save();x.setTransform(dp*s,0,0,-dp*s,dp*((PLAN.E0-view.e)*s+cw/2),dp*((view.n-PLAN.N0)*s+ch/2));x.lineJoin='round';x.lineCap='round';const lw=sty.w*(s>0.8?1:0.75)/s;x.globalAlpha=sty.a;
+  if(sty.halo){x.strokeStyle='rgba(0,0,0,.7)';x.lineWidth=lw+2.2/s;for(const t of vis)for(const path of t.L[li].values())x.stroke(path)}
+  x.lineWidth=lw;for(const t of vis)for(const [col,path] of t.L[li]){x.strokeStyle=sty.mono||(sty.lift?planLift(col):col);x.stroke(path)}x.restore();
 }
-function planText(x){if(!PLAN||!LYRV.plan||!PLAN.T||!PLAN.T.length)return;const c=$('#map'),dp=devicePixelRatio||1,s=view.s,cw=c.width/dp,ch=c.height/dp;if(s<=0.7)return;
+function planText(x){if(!PLAN||!LYRV.plan||!PLAN.T||!PLAN.T.length)return;const c=$('#map'),dp=devicePixelRatio||1,s=view.s,cw=c.width/dp,ch=c.height/dp;
+  if(!PLAN._Ts||PLAN._Ts.src!==PLAN.T){PLAN._Ts=PLAN.T.slice().sort((a,b)=>b[3]-a[3]);PLAN._Ts.src=PLAN.T;const hs=PLAN._Ts.map(t=>t[3]);PLAN._Hbig=Math.max(3,hs[Math.min(hs.length-1,Math.floor(hs.length*0.03))]||3)}const Hb=PLAN._Hbig;
   const [e0,n1]=S2W(-20,-20),[e1,n0]=S2W(cw+20,ch+20);x.save();x.textAlign='left';x.textBaseline='alphabetic';const sty2=PLANSTY();x.fillStyle=sty2.tx||'rgba(225,232,240,.75)';x.strokeStyle='rgba(0,0,0,.85)';x.lineWidth=3;x.lineJoin='round';let k=0;
-  const T=PLAN.T.slice().sort((a,b)=>b[3]-a[3]);
-  for(const t of T){if(PLANOFF.has(PLAN.L[t[0]]))continue;const e=PLAN.E0+t[1]/10,n=PLAN.N0+t[2]/10;if(e<e0||e>e1||n<n0||n>n1)continue;const px0=t[3]*s;if(px0<6)continue;if(++k>1500)break;const px=Math.min(18,px0);const [u,w]=W2S(e,n);
+  const T=PLAN._Ts;
+  for(const t of T){const big=t[3]>=Hb;if(!big&&s<=0.7)break;if(PLANOFF.has(PLAN.L[t[0]]))continue;const e=PLAN.E0+t[1]/10,n=PLAN.N0+t[2]/10;if(e<e0||e>e1||n<n0||n>n1)continue;const px0=t[3]*s;if(px0<6&&!big)continue;if(++k>(s<=0.7?300:1500))break;const px=Math.max(big?11:0,Math.min(18,px0));const [u,w]=W2S(e,n);
     x.font='600 '+px.toFixed(1)+'px IBM Plex Sans,system-ui';const tw=x.measureText(t[5]).width,an=-(t[4]||0)*Math.PI/180,ca=Math.cos(an),sa=Math.sin(an);let X0=1e9,Y0=1e9,X1=-1e9,Y1=-1e9;
     for(const [a,b] of [[0,-px*0.85],[tw,-px*0.85],[0,px*0.2],[tw,px*0.2]]){const X=u+a*ca-b*sa,Y=w+a*sa+b*ca;X0=Math.min(X0,X);X1=Math.max(X1,X);Y0=Math.min(Y0,Y);Y1=Math.max(Y1,Y)}
     if(!lbTake(X0-2,Y0-2,X1+2,Y1+2))continue;x.save();x.translate(u,w);if(an)x.rotate(an);if(sty2.halo!==undefined||1)x.strokeText(t[5],0,0);x.fillText(t[5],0,0);x.restore()}x.restore()}
