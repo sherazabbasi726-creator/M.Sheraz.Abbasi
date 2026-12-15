@@ -4246,7 +4246,7 @@ function despike(R){let C=R.slice();for(let pass=0;pass<6;pass++){let ch=false;c
 
 
 /* ============================== VERSION AND UPDATE ============================== */
-const APPV='21.6',APPD='8 Dec 2026';
+const APPV='21.7',APPD='8 Dec 2026';
 const cmpV=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d}return 0};
 async function doUpdate(){toast('Updating…');try{for(const k of await caches.keys())if(k.startsWith(MSA?'msa-':'as2-'))await caches.delete(k)}catch(e){}try{const r=await navigator.serviceWorker.getRegistration(MSA?'./':'./alomaier');if(r)await r.update()}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function checkUpdate(manual){if(location.protocol==='file:'&&!manual)return;if(!navigator.onLine){if(manual)toast('No internet – cannot check now');return}
@@ -9819,9 +9819,12 @@ function adMapExtras(ai){const a=K.areas[ai],site=AMS&&ATLAS;let lo=1e9,hi=-1e9;
   return [tc,cp,lg,el,b3]}
 
 /* ============================== v10.4 – Team access: pick your name + position; a new person waits for the owner's approval (Atlas app) ============================== */
-const ACC_ROLES=['Surveyor','Site Engineer','Foreman','Operator','QC Engineer','Document Controller (DC)','Project Manager'];
+const ACC_ROLES=['Survey Engineer','Surveyor','Site Engineer','Foreman','Operator','QC Engineer','Document Controller (DC)','Project Manager'];
 function accDev(){let d=lsGet('as2_accdev','');if(!d){const a=new Uint8Array(12);try{crypto.getRandomValues(a)}catch(e){for(let i=0;i<12;i++)a[i]=Math.random()*256|0}d='d'+Array.from(a,b=>b.toString(16).padStart(2,'0')).join('');lsSet('as2_accdev',d)}return d}
-async function accList(){try{const r=await fetch(DBU+'as2acc/list.json',{cache:'no-store'});if(r.ok){const o=(await r.json())||{};const L=Object.entries(o).filter(([k,v])=>v&&v.n&&!v.off).map(([k,v])=>({k,n:String(v.n),r:String(v.r||'')})).sort((a,b)=>a.n.localeCompare(b.n));lsSet('as2_acclist',L);return {L,live:true}}}catch(e){}return {L:lsGet('as2_acclist',[]),live:false}}
+/* names that are always in the list, also before the cloud list has loaded */
+const ACC_BUILTIN=[{k:'builtin-msa',n:'Muhammad Sheraz Abbasi',r:'Survey Engineer'}];
+const accWithBuiltin=L=>{const out=L.slice();for(const b of ACC_BUILTIN)if(!out.some(x=>x.n.toLowerCase()===b.n.toLowerCase()))out.push(b);return out.sort((a,b)=>a.n.localeCompare(b.n))};
+async function accList(){try{const r=await fetch(DBU+'as2acc/list.json',{cache:'no-store'});if(r.ok){const o=(await r.json())||{};const L=Object.entries(o).filter(([k,v])=>v&&v.n&&!v.off).map(([k,v])=>({k,n:String(v.n),r:String(v.r||'')})).sort((a,b)=>a.n.localeCompare(b.n));lsSet('as2_acclist',L);return {L:accWithBuiltin(L),live:true}}}catch(e){}return {L:accWithBuiltin(lsGet('as2_acclist',[])),live:false}}
 async function accReq(){try{const r=await fetch(DBU+'as2acc/req/'+accDev()+'.json',{cache:'no-store'});if(r.ok)return await r.json()}catch(e){}return undefined}
 function accLog(a){try{const day=today();if(lsGet('as2_accday','')===day)return;fetch(DBU+'as2acc/log.json',{method:'POST',body:JSON.stringify({n:a.n.slice(0,60),r:(a.r||'').slice(0,40),dev:accDev(),at:new Date().toISOString(),d:(typeof visDev==='function'?visDev():'').slice(0,60)})}).then(r=>{if(r.ok)lsSet('as2_accday',day)}).catch(()=>{})}catch(e){}}
 function accOpen(a){lsSet('as2_acc',a);lsSet('es_vinfo',{n:a.n,p:a.p||'-------',r:a.r,c:'Alomaier Trading & Contracting'});const g=$('#accGate');if(g)g.remove();document.documentElement.classList.remove('vg-on');accLog(a);try{if(typeof visLog==='function')visLog()}catch(e){}}
@@ -9844,7 +9847,7 @@ function accGate(force){if(signedIn())return;const a=lsGet('as2_acc',null);
   const btn=h('button',{class:'btn pri acgb'},'Open the app');const pick=h('div',{},h('label',{class:'f'},h('span',{},'Your name'),nm),h('label',{class:'f'},h('span',{},'Position'),rl));
   const fill=L=>{nm.replaceChildren(h('option',{value:''},L.length?'— choose your name —':'— no names yet —'),...L.map(x=>h('option',{value:x.n,'data-r':x.r},x.n+(x.r?' · '+x.r:''))),h('option',{value:'__new'},'➕ New person (needs approval)'))};
   const sync=()=>{const isNew=nm.value==='__new';newBox.style.display=isNew?'':'none';rl.parentNode.style.display=isNew?'none':'';btn.textContent=isNew?'Send request to Eng. Sheraz':'Open the app';const o=nm.selectedOptions[0];if(o&&o.dataset.r&&ACC_ROLES.includes(o.dataset.r))rl.value=o.dataset.r;err.textContent=''};nm.onchange=sync;
-  fill(lsGet('as2_acclist',[]));accList().then(({L})=>{const v=nm.value;fill(L);nm.value=v;sync()});
+  fill(accWithBuiltin(lsGet('as2_acclist',[])));accList().then(({L})=>{const v=nm.value;fill(L);nm.value=v;sync()});
   btn.onclick=async()=>{err.textContent='';if(nm.value==='__new'){const n=nN.value.trim(),r=nR.value,p=nP.value.trim();if(n.length<3){err.textContent='Please write your full name.';return}if(p.replace(/\D/g,'').length<7){err.textContent='Please write a full phone number.';return}
       btn.disabled=true;btn.textContent='Sending…';try{const res=await fetch(DBU+'as2acc/req/'+accDev()+'.json',{method:'PUT',body:JSON.stringify({n:n.slice(0,60),r,p:p.slice(0,30),at:new Date().toISOString(),st:'wait',d:(typeof visDev==='function'?visDev():'').slice(0,60)})});
         if(!res.ok)throw new Error(res.status===401||res.status===403?'the request box is not open yet (Firebase rules)':'server answered '+res.status);lsSet('as2_acc',{n,r,p,st:'wait'});accGate(true)}catch(e){err.textContent='Could not send: '+e.message+'. Check the internet and try again.';btn.disabled=false;btn.textContent='Send request to Eng. Sheraz'}return}
