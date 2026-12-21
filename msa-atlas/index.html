@@ -2079,7 +2079,7 @@ function survArea(s){if(LG){const sa=survSub(s),nm=sa?sa.name:svSaName(s);const 
 const _irC={};const svSaName=s=>{if(s.saTxt)return s.saTxt;if(!s.ir)return '';const k=s.ir;if(!(k in _irC)){let v='';try{v=irParse(k).sub||''}catch(e){}_irC[k]=v}return _irC[k]};
 const saKey=x=>String(x||'').toUpperCase().replace(/[^A-Z0-9]+/g,' ').replace(/(^|[^0-9])0+(?=\d)/g,'$1').replace(/ /g,'');
 function survSub(s){if(s.sa==='none'&&!svSaName(s))return null;if(s.sa&&s.sa!=='none'){const x=subs().find(q=>q.id===s.sa);if(x)return x}const x=subs().find(q=>q.from===s.id);if(x)return x;const _nm=svSaName(s);if(_nm){const k=saKey(_nm);const y=subs().find(q=>saKey(q.name)===k);if(y)return y}return null}
-function saList(P){const list=subs().slice();let best=null;if(P&&P.length){const st=Math.max(1,Math.floor(P.length/300)),cnt={};let ar=new Set();for(let i=0;i<P.length;i+=st){const p=P[i],e=p.e!=null?p.e:p[0],n=p.n!=null?p.n:p[1];for(const sa of list)if(inPoly(e,n,sa.c))cnt[sa.id]=(cnt[sa.id]||0)+1;const j=nearestBase(e,n,400);if(j>=0&&B.A[j]>=0)ar.add(K.areas[B.A[j]].name)}
+function saList(P){const list=subsAll().slice();let best=null;if(P&&P.length){const st=Math.max(1,Math.floor(P.length/300)),cnt={};let ar=new Set();for(let i=0;i<P.length;i+=st){const p=P[i],e=p.e!=null?p.e:p[0],n=p.n!=null?p.n:p[1];for(const sa of list)if(inPoly(e,n,sa.c))cnt[sa.id]=(cnt[sa.id]||0)+1;const j=nearestBase(e,n,400);if(j>=0&&B.A[j]>=0)ar.add(K.areas[B.A[j]].name)}
   const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1])[0];if(top)best=top[0];if(ar.size){const near=list.filter(x=>ar.has(x.area)),rest=list.filter(x=>!ar.has(x.area));return {list:near.concat(rest),best}}}return {list:list.sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true})),best}}
 function placeOf(P){const cnt={};for(const p of P){const i=nearestBase(p.e,p.n,400);if(i<0)continue;const a=B.A[i];const k=a>=0?a:'p'+B.P[i];cnt[k]=(cnt[k]||0)+1}
   const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1])[0];if(!top)return {txt:'Outside the design',area:null,zone:'',phase:0};
@@ -4313,7 +4313,7 @@ function despike(R){let C=R.slice();for(let pass=0;pass<6;pass++){let ch=false;c
 
 
 /* ============================== VERSION AND UPDATE ============================== */
-const APPV='22.4',APPD='8 Dec 2026';
+const APPV='22.5',APPD='8 Dec 2026';
 const cmpV=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d}return 0};
 async function doUpdate(){toast('Updating…');try{for(const k of await caches.keys())if(k.startsWith(MSA?'msa-':'as2-'))await caches.delete(k)}catch(e){}try{const r=await navigator.serviceWorker.getRegistration(MSA?'./':'./alomaier');if(r)await r.update()}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function checkUpdate(manual){if(location.protocol==='file:'&&!manual)return;if(!navigator.onLine){if(manual)toast('No internet – cannot check now');return}
@@ -8752,7 +8752,7 @@ window.pileNames=()=>piles().map(p=>p.name);
 const subNames=()=>(M.snm||[]).filter(x=>!M.del[x.id]);
 const snK=x=>String(x||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
 /* every sub-area name of a main area: the ones with a border (from surveys) and the ones only typed */
-function subNameList(areaName){const L=[],seen=new Set();for(const s of subs().concat(subNames()))if(!subCode(s.name)&&(!areaName||snK(s.area)===snK(areaName))&&!seen.has(snK(s.area)+'|'+snK(s.name))){seen.add(snK(s.area)+'|'+snK(s.name));L.push({name:s.name,area:s.area,id:s.id,b:!!(s.c&&s.c.length)})}return L.sort((a,b)=>a.area.localeCompare(b.area,undefined,{numeric:true})||a.name.localeCompare(b.name,undefined,{numeric:true}))}
+function subNameList(areaName){const L=[],seen=new Set();for(const s of subsAll().concat(subNames()))if((!areaName||snK(s.area)===snK(areaName))&&!seen.has(snK(s.area)+'|'+snK(s.name))){seen.add(snK(s.area)+'|'+snK(s.name));L.push({name:s.name,area:s.area,id:s.id,b:!!(s.c&&s.c.length)})}return L.sort((a,b)=>a.area.localeCompare(b.area,undefined,{numeric:true})||a.name.localeCompare(b.name,undefined,{numeric:true}))}
 function addSubName(area,name){name=String(name||'').trim().slice(0,40);if(!name||!area||RO)return false;if(subNameList(area).some(x=>snK(x.name)===snK(name)))return true;(M.snm=M.snm||[]).push({id:'sn'+uid(),area,name,u:Date.now()});saveMeta();return true}
 window.eqSubList=()=>subNameList().map(s=>({name:s.name,area:s.area}));
 window.eqAddSubName=(a,n)=>{const A=K.areas.find(x=>snK(x.name)===snK(a));return addSubName(A?A.name:a,n)};
