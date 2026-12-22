@@ -4313,7 +4313,7 @@ function despike(R){let C=R.slice();for(let pass=0;pass<6;pass++){let ch=false;c
 
 
 /* ============================== VERSION AND UPDATE ============================== */
-const APPV='23.3',APPD='8 Dec 2026';
+const APPV='23.4',APPD='8 Dec 2026';
 const cmpV=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d}return 0};
 async function doUpdate(){toast('Updating…');try{for(const k of await caches.keys())if(k.startsWith(MSA?'msal-':'as2-'))await caches.delete(k)}catch(e){}try{const r=await navigator.serviceWorker.getRegistration(MSA?'./':'./alomaier');if(r)await r.update()}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function checkUpdate(manual){if(location.protocol==='file:'&&!manual)return;if(!navigator.onLine){if(manual)toast('No internet – cannot check now');return}
@@ -8191,13 +8191,20 @@ let SPAPV=null,SPAPL=false;const SPABB=new WeakMap(),spaBB=c=>SPABB.get(c)||(SPA
 function spaPtsInView(e0,e1,n0,n1){const out=[];let need=false;for(const p of spaPiles()){const c=p.c0;if(!c||c.length<3)continue;const bb=spaBB(c);if(bb.e1<e0||bb.e0>e1||bb.n1<n0||bb.n0>n1)continue;
     for(const s of spaSurvs(p)){const P=PTS[s.id];if(!P){need=true;continue}const T=P.E?P:null,n=T?T.E.length:P.length;out.push({p,s,P,T,n})}}
   if(need&&!SPAPL){SPAPL=true;(async()=>{for(const p of spaPiles())for(const s of spaSurvs(p))if(!PTS[s.id])try{await ptsOf(s.id)}catch(e){}SPAPL=false;try{draw()}catch(e){}})()}return out}
+/* v23.4: first survey coloured by code (bottom / top / other); resurveys by date; shape: ■ bottom · ▲ top · ● other */
+const SPA_BTC=new WeakMap();function spaBT(q){const c=String(q.code||(String(q.id||'').split('|')[1]||'')).toUpperCase().trim();if(!c)return 0;if(c==='B'||/BOTTOM|BTM/.test(c)||/[-\s_]B$/.test(c))return 1;if(c==='T'||/TOP/.test(c)||/[-\s_]T$/.test(c))return 2;return 0}
+function spaBTarr(P){let a=SPA_BTC.get(P);if(!a){a=new Uint8Array(P.length);for(let i=0;i<P.length;i++)a[i]=spaBT(P[i]);SPA_BTC.set(P,a)}return a}
+const SPA_FC=['#ff922b','#ff5c5c','#ffe066'];
 function spaPtsDraw(x,P,s){if(!LYRV.wpts||cur!=='map')return;const c=$('#map'),dp=devicePixelRatio||1,W=c.width/dp,H=c.height/dp,[e0,n1]=S2W(-5,-5),[e1,n0]=S2W(W+5,H+5);if(s<0.35){x.save();x.font='700 12px system-ui';x.fillStyle='#ffd36b';x.fillText('Zoom in to see the waste points',12,H-40);x.restore();return}
-  const L=spaPtsInView(e0,e1,n0,n1),r=Math.max(1.6,Math.min(4,s*0.7)),used=new Map();x.save();
-  L.sort((a,b)=>(a.s.date||'').localeCompare(b.s.date||''));for(const g of L){const col=spaSvCol(g.s);let k=0;x.fillStyle=col;x.strokeStyle='rgba(0,0,0,.8)';x.lineWidth=0.9;
-    for(let t=0;t<g.n;t++){const e=g.T?g.T.E[t]:g.P[t].e,n=g.T?g.T.N[t]:g.P[t].n;if(e<e0||e>e1||n<n0||n>n1)continue;const [u,v]=P(e,n);x.beginPath();x.arc(u,v,r,0,7);x.fill();if(r>1.9)x.stroke();k++}
-    if(k){const key=g.s.kind==='first'?'first':g.s.kind==='cons'?'cons':g.s.date;const o=used.get(key)||{col,lab:g.s.kind==='first'?'First survey':g.s.kind==='cons'?'Consultant':dmy(g.s.date)+' resurvey',n:0};o.n+=k;used.set(key,o)}}
-  if(used.size){const it=[...used.values()];const bx=12,by=Math.min(H-24-it.length*16,128);x.fillStyle='rgba(10,14,18,.82)';x.fillRect(bx-4,by-16,210,it.length*16+22);x.font='700 11px system-ui';x.fillStyle='#ffd36b';x.fillText('Waste points – tap one',bx,by-3);
-    it.forEach((o,i)=>{x.fillStyle=o.col;x.beginPath();x.arc(bx+5,by+10+i*16,4.5,0,7);x.fill();x.fillStyle='#e9eef3';x.font='11px system-ui';x.fillText(o.lab+' · '+fmt(o.n)+' pts',bx+15,by+14+i*16)})}
+  const L=spaPtsInView(e0,e1,n0,n1),r=Math.max(1.8,Math.min(4.2,s*0.7)),used=new Map();x.save();
+  const mark=(u,v,k)=>{x.beginPath();if(k===1)x.rect(u-r,v-r,2*r,2*r);else if(k===2){x.moveTo(u,v-r*1.25);x.lineTo(u+r*1.15,v+r*0.85);x.lineTo(u-r*1.15,v+r*0.85);x.closePath()}else x.arc(u,v,r,0,7);x.fill();if(r>1.9)x.stroke()};
+  L.sort((a,b)=>(a.s.kind==='first'?0:1)-(b.s.kind==='first'?0:1)||(a.s.date||'').localeCompare(b.s.date||''));
+  for(const g of L){const first=g.s.kind==='first',col=spaSvCol(g.s),bt=g.T?null:spaBTarr(g.P),cnt=[0,0,0];x.strokeStyle='rgba(0,0,0,.8)';x.lineWidth=0.9;
+    for(let t=0;t<g.n;t++){const e=g.T?g.T.E[t]:g.P[t].e,n=g.T?g.T.N[t]:g.P[t].n;if(e<e0||e>e1||n<n0||n>n1)continue;const k=bt?bt[t]:0;x.fillStyle=first?SPA_FC[k]:col;const [u,v]=P(e,n);mark(u,v,k);cnt[k]++}
+    if(cnt[0]+cnt[1]+cnt[2]){if(first){[[1,'First survey – bottom (B)'],[2,'First survey – top (T)'],[0,'First survey – other points']].forEach(([k,lab])=>{if(!cnt[k])return;const o=used.get('f'+k)||{col:SPA_FC[k],k,lab,n:0};o.n+=cnt[k];used.set('f'+k,o)})}
+      else{const key=g.s.kind==='cons'?'cons':g.s.date;const o=used.get(key)||{col,k:-1,lab:g.s.kind==='cons'?'Consultant':dmy(g.s.date)+' resurvey (■ B · ▲ T · ● other)',n:0};o.n+=cnt[0]+cnt[1]+cnt[2];used.set(key,o)}}}
+  if(used.size){const it=[...used.values()];const bx=12,by=Math.min(H-24-it.length*16,128);x.fillStyle='rgba(10,14,18,.82)';x.fillRect(bx-4,by-16,262,it.length*16+22);x.font='700 11px system-ui';x.fillStyle='#ffd36b';x.fillText('Waste points – tap one',bx,by-3);
+    it.forEach((o,i)=>{x.fillStyle=o.col;x.strokeStyle='rgba(0,0,0,.8)';const u=bx+5,v=by+10+i*16,rr=4.5;x.beginPath();if(o.k===1)x.rect(u-rr,v-rr,2*rr,2*rr);else if(o.k===2){x.moveTo(u,v-rr*1.2);x.lineTo(u+rr,v+rr*0.8);x.lineTo(u-rr,v+rr*0.8);x.closePath()}else x.arc(u,v,rr,0,7);x.fill();x.stroke();x.fillStyle='#e9eef3';x.font='11px system-ui';x.fillText(o.lab+' · '+fmt(o.n)+' pts',bx+15,by+14+i*16)})}
   x.restore()}
 function spaPtHit(we,wn,tol){if(!LYRV.wpts)return null;let best=null,bd=tol*tol;for(const p of spaPiles()){const c=p.c0;if(!c||c.length<3)continue;const bb=spaBB(c);if(we<bb.e0-tol||we>bb.e1+tol||wn<bb.n0-tol||wn>bb.n1+tol)continue;
     for(const s of spaSurvs(p)){const P=PTS[s.id];if(!P)continue;const T=P.E?P:null,n=T?T.E.length:P.length;for(let t=0;t<n;t++){const e=T?T.E[t]:P[t].e,nn=T?T.N[t]:P[t].n,d=(e-we)**2+(nn-wn)**2;if(d<bd){bd=d;best={p,s,q:spaPt(T?{id:T.I?T.I[t]:(T.id&&T.id[t])||String(t+1),e,n:nn,z:T.Z[t]}:P[t])}}}}}return best}
