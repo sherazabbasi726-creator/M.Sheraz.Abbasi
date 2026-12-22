@@ -4313,7 +4313,7 @@ function despike(R){let C=R.slice();for(let pass=0;pass<6;pass++){let ch=false;c
 
 
 /* ============================== VERSION AND UPDATE ============================== */
-const APPV='22.7',APPD='8 Dec 2026';
+const APPV='22.8',APPD='8 Dec 2026';
 const cmpV=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d}return 0};
 async function doUpdate(){toast('Updating…');try{for(const k of await caches.keys())if(k.startsWith(MSA?'msal-':'as2-'))await caches.delete(k)}catch(e){}try{const r=await navigator.serviceWorker.getRegistration(MSA?'./':'./alomaier');if(r)await r.update()}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function checkUpdate(manual){if(location.protocol==='file:'&&!manual)return;if(!navigator.onLine){if(manual)toast('No internet – cannot check now');return}
@@ -8181,7 +8181,7 @@ async function spaResurveyPdf(){toast('Making the PDF…');try{await pdfLibs();c
   const yy=doc.lastAutoTable.finalY+5;doc.setFont('helvetica','normal');doc.setFontSize(7.5);doc.setTextColor(...MUTC);doc.text('Hole = distance from a place on the pile to the nearest survey point (p95 = 95% of the pile is closer than this). Dense enough = p95 <= 4 m and >= 2.5 points per 100 m2. Extra points = for a 4 m grid over the pile.',12,Math.min(yy,H-18),{maxWidth:W-24});
   pdfFoot(doc,W,H);await shareOrSave(doc.output('blob'),'Waste_resurvey_list_'+today()+'.pdf','Waste resurvey list','Waste resurvey list')}catch(e){toast('Could not make the PDF: '+e.message)}}
 /* ---------- v20.6: waste survey points on the map – first survey and each day's resurvey in its own colour; tap a point for its data ---------- */
-const SPA_PAL=['#4dabf7','#69db7c','#da77f2','#ffd43b','#38d9a9','#f783ac','#a9e34b','#748ffc','#ff8787','#66d9e8'];
+const SPA_PAL=['#4dabf7','#f783ac','#ffffff','#da77f2','#66d9e8','#ffd43b','#748ffc','#ff8787','#e599f7','#a5d8ff'];/* v22.8: no greens – they vanished on the green pile fill */
 function spaSvCol(s){if(!s)return '#adb5bd';if(s.kind==='first')return '#ff922b';if(s.kind==='cons')return '#b197fc';if(s.kind==='ground')return '#868e96';const D=[...new Set((M.spks||[]).filter(x=>!(M.del||{})[x.id]&&x.kind!=='first'&&x.kind!=='ground'&&x.kind!=='cons').map(x=>x.date))].sort().reverse();const i=D.indexOf(s.date);return SPA_PAL[(i<0?0:i)%SPA_PAL.length]}
 function spaSvLabel(s){return dmy(s.date)+' · '+(s.kind==='cons'?'consultant ('+(s.surveyor||'')+')':s.kind==='first'?'first survey':s.kind==='chk'?'resurvey':SPA_KIND[s.kind]||s.kind)}
 let SPAPV=null,SPAPL=false;const SPABB=new WeakMap(),spaBB=c=>SPABB.get(c)||(SPABB.set(c,bboxOf(c)),SPABB.get(c));
@@ -8191,10 +8191,10 @@ function spaPtsInView(e0,e1,n0,n1){const out=[];let need=false;for(const p of sp
   if(need&&!SPAPL){SPAPL=true;(async()=>{for(const p of spaPiles())for(const s of spaSurvs(p))if(!PTS[s.id])try{await ptsOf(s.id)}catch(e){}SPAPL=false;try{draw()}catch(e){}})()}return out}
 function spaPtsDraw(x,P,s){if(!LYRV.wpts||cur!=='map')return;const c=$('#map'),dp=devicePixelRatio||1,W=c.width/dp,H=c.height/dp,[e0,n1]=S2W(-5,-5),[e1,n0]=S2W(W+5,H+5);if(s<0.35){x.save();x.font='700 12px system-ui';x.fillStyle='#ffd36b';x.fillText('Zoom in to see the waste points',12,H-40);x.restore();return}
   const L=spaPtsInView(e0,e1,n0,n1),r=Math.max(1.6,Math.min(4,s*0.7)),used=new Map();x.save();
-  L.sort((a,b)=>(a.s.date||'').localeCompare(b.s.date||''));for(const g of L){const col=spaSvCol(g.s);let k=0;x.fillStyle=col;x.strokeStyle='rgba(0,0,0,.55)';x.lineWidth=0.6;
-    for(let t=0;t<g.n;t++){const e=g.T?g.T.E[t]:g.P[t].e,n=g.T?g.T.N[t]:g.P[t].n;if(e<e0||e>e1||n<n0||n>n1)continue;const [u,v]=P(e,n);x.beginPath();x.arc(u,v,r,0,7);x.fill();if(r>2.4)x.stroke();k++}
+  L.sort((a,b)=>(a.s.date||'').localeCompare(b.s.date||''));for(const g of L){const col=spaSvCol(g.s);let k=0;x.fillStyle=col;x.strokeStyle='rgba(0,0,0,.8)';x.lineWidth=0.9;
+    for(let t=0;t<g.n;t++){const e=g.T?g.T.E[t]:g.P[t].e,n=g.T?g.T.N[t]:g.P[t].n;if(e<e0||e>e1||n<n0||n>n1)continue;const [u,v]=P(e,n);x.beginPath();x.arc(u,v,r,0,7);x.fill();if(r>1.9)x.stroke();k++}
     if(k){const key=g.s.kind==='first'?'first':g.s.kind==='cons'?'cons':g.s.date;const o=used.get(key)||{col,lab:g.s.kind==='first'?'First survey':g.s.kind==='cons'?'Consultant':dmy(g.s.date)+' resurvey',n:0};o.n+=k;used.set(key,o)}}
-  if(used.size){const it=[...used.values()];const bx=10,by=H-24-it.length*16;x.fillStyle='rgba(10,14,18,.82)';x.fillRect(bx-4,by-16,210,it.length*16+22);x.font='700 11px system-ui';x.fillStyle='#ffd36b';x.fillText('Waste points – tap one',bx,by-3);
+  if(used.size){const it=[...used.values()];const bx=12,by=Math.min(H-24-it.length*16,128);x.fillStyle='rgba(10,14,18,.82)';x.fillRect(bx-4,by-16,210,it.length*16+22);x.font='700 11px system-ui';x.fillStyle='#ffd36b';x.fillText('Waste points – tap one',bx,by-3);
     it.forEach((o,i)=>{x.fillStyle=o.col;x.beginPath();x.arc(bx+5,by+10+i*16,4.5,0,7);x.fill();x.fillStyle='#e9eef3';x.font='11px system-ui';x.fillText(o.lab+' · '+fmt(o.n)+' pts',bx+15,by+14+i*16)})}
   x.restore()}
 function spaPtHit(we,wn,tol){if(!LYRV.wpts)return null;let best=null,bd=tol*tol;for(const p of spaPiles()){const c=p.c0;if(!c||c.length<3)continue;const bb=spaBB(c);if(we<bb.e0-tol||we>bb.e1+tol||wn<bb.n0-tol||wn>bb.n1+tol)continue;
