@@ -1,6 +1,6 @@
 {
-  "name": "M.S Abbasi Survey Atlas \u2013 Eng Muhammad Sheraz Abbasi",
-  "short_name": "M.S Abbasi Atlas",
+  "name": "M.S Abbasi Survey Atlas \u2013 Logistics Area",
+  "short_name": "MSA Logistics",
   "start_url": "./index.html",
   "scope": "./",
   "id": "./index.html",
@@ -27,5 +27,5 @@
       "purpose": "maskable"
     }
   ],
-  "description": "Earthwork & survey engineering \u2013 surveys, WIR, parts, layers, quantities and reports \u2013 Khuzam 4"
+  "description": "Earthwork & survey engineering \u2013 surveys, WIR, parts, layers, quantities and reports \u2013 Logistics Area"
 }
