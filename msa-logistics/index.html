@@ -4313,7 +4313,7 @@ function despike(R){let C=R.slice();for(let pass=0;pass<6;pass++){let ch=false;c
 
 
 /* ============================== VERSION AND UPDATE ============================== */
-const APPV='23.9',APPD='8 Dec 2026';
+const APPV='24.1',APPD='8 Dec 2026';
 const cmpV=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d}return 0};
 async function doUpdate(){toast('Updating…');try{for(const k of await caches.keys())if(k.startsWith(MSA?'msal-':'as2-'))await caches.delete(k)}catch(e){}try{const r=await navigator.serviceWorker.getRegistration(MSA?'./':'./alomaier');if(r)await r.update()}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function checkUpdate(manual){if(location.protocol==='file:'&&!manual)return;if(!navigator.onLine){if(manual)toast('No internet – cannot check now');return}
@@ -7825,7 +7825,7 @@ function spaTopLine(o,st){const T=st.pts.filter(q=>spaCode(q.code)==='top');if(T
   if(pts.length<6)return null;const L=outline(pts);return L&&L.length>2?{c:L,src:'flat top'}:null}
 
 /* ---------- v19.8: piles from the survey strings – B ring = bottom line, T strings = top ---------- */
-const spaRole=c=>{c=String(c||'').toUpperCase().trim();if(!c)return 'N';if(/(^|[-\s])B$|BOT|BTM|TOE|BOTTOM/.test(c))return 'B';if(/(^|[-\s])T$|TOP|CREST/.test(c))return 'T';return 'N'};
+const spaRole=c=>{c=String(c||'').toUpperCase().trim();if(!c)return 'N';if(/[A-Z]/.test(c))c=c.replace(/0/g,'O');/* v24.0: B0TT0M typed with zeros */if(/(^|[-\s])B$|BOT|BTM|TOE|BOTTOM/.test(c))return 'B';if(/(^|[-\s])T$|TOP|CREST/.test(c))return 'T';return 'N'};
 const spaMatName=c=>String(c||'').replace(/\s*-\s*[BT]\s*$/i,'').replace(/\s+[BT]$/i,'').replace(/^[BT]$/i,'').trim();
 function spaRingOk(s){if(s.length<4)return false;let per=0;for(let i=1;i<s.length;i++)per+=Math.hypot(s[i].e-s[i-1].e,s[i].n-s[i-1].n);const gap=Math.hypot(s[0].e-s[s.length-1].e,s[0].n-s[s.length-1].n);return gap<Math.max(8,per*0.05)&&per>12}
 const spaPA=s=>polyArea(s.map(q=>[q.e,q.n]));
@@ -8192,7 +8192,7 @@ function spaPtsInView(e0,e1,n0,n1){const out=[];let need=false;for(const p of sp
     for(const s of spaSurvs(p)){const P=PTS[s.id];if(!P){need=true;continue}const T=P.E?P:null,n=T?T.E.length:P.length;out.push({p,s,P,T,n})}}
   if(need&&!SPAPL){SPAPL=true;(async()=>{for(const p of spaPiles())for(const s of spaSurvs(p))if(!PTS[s.id])try{await ptsOf(s.id)}catch(e){}SPAPL=false;try{draw()}catch(e){}})()}return out}
 /* v23.4: first survey coloured by code (bottom / top / other); resurveys by date; shape: ■ bottom · ▲ top · ● other */
-const SPA_BTC=new WeakMap();function spaBT(q){const c=String(q.code||(String(q.id||'').split('|')[1]||'')).toUpperCase().trim();if(!c)return 0;if(c==='B'||/BOTTOM|BTM/.test(c)||/[-\s_]B$/.test(c))return 1;if(c==='T'||/TOP/.test(c)||/[-\s_]T$/.test(c))return 2;return 0}
+const SPA_BTC=new WeakMap();function spaBT(q){let c=String(q.code||(String(q.id||'').split('|')[1]||'')).toUpperCase().trim();if(!c)return 0;if(/[A-Z]/.test(c))c=c.replace(/0/g,'O');if(c==='B'||/BOTTOM|BTM/.test(c)||/[-\s_]B$/.test(c))return 1;if(c==='T'||/TOP/.test(c)||/[-\s_]T$/.test(c))return 2;return 0}
 function spaBTarr(P){let a=SPA_BTC.get(P);if(!a){a=new Uint8Array(P.length);for(let i=0;i<P.length;i++)a[i]=spaBT(P[i]);SPA_BTC.set(P,a)}return a}
 const SPA_FC=['#ff922b','#ff5c5c','#ffe066'];/* v23.9: resurvey bottom / top get their own colours */const SPA_RC=[null,'#b197fc','#ffffff'];
 function spaPtsDraw(x,P,s){if(!LYRV.wpts||cur!=='map')return;const c=$('#map'),dp=devicePixelRatio||1,W=c.width/dp,H=c.height/dp,[e0,n1]=S2W(-5,-5),[e1,n0]=S2W(W+5,H+5);if(s<0.35){x.save();x.font='700 12px system-ui';x.fillStyle='#ffd36b';x.fillText('Zoom in to see the waste points',12,H-40);x.restore();return}
@@ -8412,13 +8412,17 @@ async function pile3d(p){if(!p)return;let ov=$('#v3');if(ov)ov.remove();ov=h('di
   SPAC.delete(p.id);const o=await spaCalc(p);if(!o.ok){$('#v3Msg').textContent='This pile has no surface yet';return}
   const st=o.steps,ch=st.map((t,i)=>i).filter(i=>i>0&&st[i].s.kind!=='ground'&&st[i].s.kind!=='cons');
   P3={p,o,k:ch.length?ch[ch.length-1]:0,mode:ch.length?'both':'first',ex:1};{const R=Math.max(o.R.nx,o.R.ny)*o.R.r,hm=Math.max(0.5,...st.map(t=>t.hmax||0)),want=0.05*R/hm,opts=[1,1.5,2,3,5];P3.ex=opts.reduce((a,b)=>Math.abs(b-want)<Math.abs(a-want)?b:a,1)}
-  v3Init();T3.p3d=true;T3.mesh=null;pile3dBar();pile3dBuild(true)}
+  P3.sat=lsGet('as2_p3sat',true)!==false&&navigator.onLine;P3.see=false;v3Init();T3.p3d=true;T3.mesh=null;pile3dBar();pile3dBuild(true)}
+/* v24.1: satellite photo as the ground of the 3D heap */
+function sat3dPlane(o,ex,z0,cx,cy,onReady){const {e0,n0,r,nx,ny}=o.R,mg=25,eA=e0-mg,eB=e0+nx*r+mg,nA=n0-mg,nB=n0+ny*r+mg,Wm=eB-eA,Hm=nB-nA,px=Math.min(2048,Math.max(512,Math.round(Math.max(Wm,Hm)/0.3))),mpp=Math.max(Wm,Hm)/px,cv=document.createElement('canvas');cv.width=Math.round(Wm/mpp);cv.height=Math.round(Hm/mpp);const g=cv.getContext('2d');g.fillStyle='#3a3630';g.fillRect(0,0,cv.width,cv.height);
+  const tex=new THREE.CanvasTexture(cv);const paint=()=>{try{g.setTransform(1,0,0,1,0,0);satDraw(g,(e,n)=>[(e-eA)/mpp,(nB-n)/mpp],eA,eB,nA,nB,mpp,()=>{clearTimeout(paint.t);paint.t=setTimeout(()=>{paint();tex.needsUpdate=true;onReady&&onReady()},150)},true);tex.needsUpdate=true}catch(e){}};paint();satWait(eA,eB,nA,nB,mpp,12000).then(()=>{paint();tex.needsUpdate=true;onReady&&onReady()});
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(Wm,Hm),new THREE.MeshBasicMaterial({map:tex}));m.rotation.x=-Math.PI/2;m.position.set((eA+eB)/2-cx,-0.08,-((nA+nB)/2-cy));return m}
 function pile3dBar(){const {o,p}=P3,st=o.steps,sel=(val,opts,on)=>h('select',{onchange:e=>on(e.target.value)},...opts.map(([k,l])=>h('option',{value:k,selected:String(val)===String(k)},l)));const lab=(t,e)=>h('label',{class:'v3f'},h('span',{},t),e);
-  const rs=st.map((t,i)=>[i,t]).filter(([i,t])=>i>0&&t.s.kind!=='ground'&&t.s.kind!=='cons').map(([i,t])=>[i,dmy(t.s.date)+' resurvey']);
-  const modes=[['first','First survey (solid)']].concat(rs.length?[['re','Resurvey (solid)'],['both','Both – first solid + resurvey mesh'],['dif','Difference colours (resurvey vs first)']]:[]);
-  $('#v3Bar').replaceChildren(h('button',{class:'btn sm',onclick:()=>{P3=null;v3Close()}},'✕ Close'),h('div',{class:'v3f'},h('span',{},'Pile'),h('b',{style:'font-size:15px'},p.name+(p.area?' · '+p.area:''))),
+  const rs=st.map((t,i)=>[i,t]).filter(([i,t])=>i>0&&t.s.kind!=='ground'&&t.s.kind!=='cons').map(([i,t])=>[i,dmy(t.s.date)+(t.s.kind==='rem'?' after removal':' resurvey')]);
+  const modes=[['first','First survey (solid)']].concat(rs.length?[['re','Latest survey (solid)'],['both','Both – first solid + resurvey mesh'],['dif','Difference colours (resurvey vs first)']]:[]);
+  $('#v3Bar').replaceChildren(...[h('button',{class:'btn sm',onclick:()=>{P3=null;v3Close()}},'✕ Close'),h('div',{class:'v3f'},h('span',{},'Pile'),h('b',{style:'font-size:15px'},p.name+(p.area?' · '+p.area:''))),
     lab('Show',sel(P3.mode,modes,v=>{P3.mode=v;pile3dBuild()})),rs.length>1?lab('Resurvey',sel(P3.k,rs,v=>{P3.k=+v;pile3dBuild()})):null,
-    lab('Height ×',sel(P3.ex,[1,1.5,2,3,5,8,12].map(x=>[x,x+'×']),v=>{P3.ex=+v;pile3dBuild()})))}
+    lab('Height ×',sel(P3.ex,[1,1.5,2,3,5,8,12].map(x=>[x,x+'×']),v=>{P3.ex=+v;pile3dBuild()})),lab('Ground',sel(P3.sat?1:0,[[1,'🛰 Satellite photo'],[0,'Plain']],v=>{P3.sat=+v===1;lsSet('as2_p3sat',P3.sat);pile3dBuild()})),lab('Heap',sel(P3.see?1:0,[[0,'Solid'],[1,'See-through']],v=>{P3.see=+v===1;pile3dBuild()}))].filter(Boolean))}
 function pile3dSurf(o,Z,mode,colFn,ex,z0,cx,cy,sk){const {e0,n0,r,nx,ny}=o.R,mask=o.mask,base=o.base,I=Math.ceil(nx/sk),J=Math.ceil(ny/sk),V=new Float32Array(I*J*3),C=new Float32Array(I*J*3),ok=new Uint8Array(I*J),idx=[];
   for(let j=0;j<J;j++)for(let i=0;i<I;i++){const gi=Math.min(nx-1,i*sk),gj=Math.min(ny-1,j*sk),k=gj*nx+gi,q=j*I+i;let z=Z?Z[k]:base[k];const b=base[k];if(mask[k]&&z===z){ok[q]=1}else{z=b===b?b:z0}if(z!==z)z=z0;
     V[q*3]=e0+(gi+.5)*r-cx;V[q*3+1]=(z-z0)*ex;V[q*3+2]=-(n0+(gj+.5)*r-cy);const c=colFn(k,z,b);C[q*3]=c[0];C[q*3+1]=c[1];C[q*3+2]=c[2]}
@@ -8431,15 +8435,15 @@ function pile3dMake(home){const {o,k,mode,ex}=P3,st=o.steps,F=st[0].C,Rz=st[k].C
   const cx=e0+nx*r/2,cy=n0+ny*r/2,sk=Math.max(1,Math.ceil(Math.max(nx,ny)/260)),hmax=Math.max(0.5,z1-z0);
   const hcol=(z,b)=>{const t=Math.max(0,Math.min(1,(z-b)/hmax));return [0.55+0.4*t,0.42+0.25*t,0.25+0.05*t]};
   const dcol=(k,z,b)=>{const d=Rz[k]-F[k];if(!(d===d))return [0.6,0.6,0.6];if(Math.abs(d)<1e-4)return [0.62,0.52,0.38];if(Math.abs(d)<=0.05)return [0.72,0.74,0.76];const t=Math.min(1,Math.abs(d)/1.5);return d>0?[0.75-0.6*t,0.82-0.4*t,1]:[1,0.75-0.6*t,0.72-0.6*t]};
-  /* ground under the heap */const G=pile3dSurf(o,null,'b',()=>[0.32,0.30,0.27],ex,z0,cx,cy,sk);grp.add(new THREE.Mesh(G.g,new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide})));
-  const solid=(Z,colFn,opa)=>{const S=pile3dSurf(o,Z,'s',colFn,ex,z0,cx,cy,sk);grp.add(new THREE.Mesh(S.g,new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide,transparent:opa<1,opacity:opa})));
+  /* ground under the heap */const G=pile3dSurf(o,null,'b',()=>[0.32,0.30,0.27],ex,z0,cx,cy,sk);if(P3.sat){try{grp.add(sat3dPlane(o,ex,z0,cx,cy,()=>v3Draw()))}catch(e){}}else grp.add(new THREE.Mesh(G.g,new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide})));
+  const solid=(Z,colFn,opa)=>{if(P3.see)opa=Math.min(opa,0.55);const S=pile3dSurf(o,Z,'s',colFn,ex,z0,cx,cy,sk);grp.add(new THREE.Mesh(S.g,new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide,transparent:opa<1,opacity:opa})));
     /* side walls from the top edge down to the ground */const W=[],I=S.I,J=S.J,V=S.V;const gz=(q)=>G.V[q*3+1];const wall=(a,b)=>{W.push(V[a*3],V[a*3+1],V[a*3+2],V[b*3],V[b*3+1],V[b*3+2],V[a*3],gz(a),V[a*3+2], V[b*3],V[b*3+1],V[b*3+2],V[b*3],gz(b),V[b*3+2],V[a*3],gz(a),V[a*3+2])};
     for(let j=0;j<J;j++)for(let i=0;i<I;i++){const q=j*I+i;if(!S.ok[q])continue;if(i+1<I&&S.ok[q+1]&&(j===0||!S.ok[q-I]||!S.ok[q+1-I]))wall(q,q+1);if(i+1<I&&S.ok[q+1]&&(j===J-1||!S.ok[q+I]||!S.ok[q+1+I]))wall(q,q+1);if(j+1<J&&S.ok[q+I]&&(i===0||!S.ok[q-1]||!S.ok[q-1+I]))wall(q,q+I);if(j+1<J&&S.ok[q+I]&&(i===I-1||!S.ok[q+1]||!S.ok[q+1+I]))wall(q,q+I)}
     if(W.length){const wg=new THREE.BufferGeometry();wg.setAttribute('position',new THREE.BufferAttribute(new Float32Array(W),3));wg.computeVertexNormals();grp.add(new THREE.Mesh(wg,new THREE.MeshLambertMaterial({color:0x6b5a44,side:THREE.DoubleSide,transparent:opa<1,opacity:opa*0.9})))}return S};
   const mesh=(Z,col)=>{const S=pile3dSurf(o,Z,'s',()=>col,ex,z0+0.02/ex,cx,cy,sk);grp.add(new THREE.Mesh(S.g,new THREE.MeshBasicMaterial({vertexColors:true,wireframe:true,transparent:true,opacity:0.85})))};
   const fcol=(k,z,b)=>hcol(z,b),leg=[];
   if(mode==='first'){solid(F,fcol,1);leg.push(['#d9a35c','First survey '+dmy(st[0].s.date)+' · '+fmt(Math.round(st[0].vol))+' m³'])}
-  else if(mode==='re'){solid(Rz,fcol,1);leg.push(['#d9a35c',dmy(st[k].s.date)+' resurvey · '+fmt(Math.round(st[k].vol))+' m³'])}
+  else if(mode==='re'){solid(Rz,fcol,1);leg.push(['#d9a35c',dmy(st[k].s.date)+(st[k].s.kind==='rem'?' after removal':' resurvey')+' · '+fmt(Math.round(st[k].vol))+' m³'])}
   else if(mode==='both'){solid(F,fcol,0.92);mesh(Rz,[0.3,0.85,1]);leg.push(['#d9a35c','First survey (solid) · '+fmt(Math.round(st[0].vol))+' m³'],['#4dd9ff',dmy(st[k].s.date)+' resurvey (mesh) · '+fmt(Math.round(st[k].vol))+' m³'])}
   else{solid(Rz,dcol,1);leg.push(['#74c0fc','Resurvey higher'],['#ff8787','Resurvey lower'],['#bfc3c7','Same ±5 cm'],['#9e8461','Not reached by the resurvey'],['#6b5a44','Ground / sides'])}
   if(mode!=='dif')leg.push(['#524c45','Ground (base) under the heap']);
@@ -8505,7 +8509,7 @@ function pcmStats(o,t,pts){const {r,nx,ny}=o.R,a=r*r;let foot=0,top=-1e9,hm=0;fo
   return {vol:t.vol,area:o.area,foot,hmax:hm,top,n:pts.length,dens:o.area?pts.length/o.area*100:0,p95,mx}}
 async function pileCompare(p){if(!p)return;let ov=$('#cmp');if(ov)ov.remove();toast('Opening the comparison…');SPAC.delete(p.id);const o=await spaCalc(p);if(!o.ok){toast('This pile has no surface yet');return}
   const st=o.steps,ks=st.map((t,i)=>i).filter(i=>i>0&&st[i].s.kind!=='ground'&&st[i].s.kind!=='cons');if(!ks.length){toast('This pile has no resurvey yet – nothing to compare');return}
-  PCMP={p,o,k:ks[ks.length-1],ks,tab:'side',sec:null,secMode:false,showPts:true,showCon:true,view:null,orb:null,R3:[]};
+  PCMP={p,o,k:ks[ks.length-1],ks,sat:lsGet('as2_cmpsat',false)===true&&navigator.onLine,tab:'side',sec:null,secMode:false,showPts:true,showCon:true,view:null,orb:null,R3:[]};
   ov=h('div',{id:'cmp',style:'position:fixed;inset:0;z-index:60;background:#0b1016;overflow:auto;color:#e9eef3;font-family:system-ui'});document.body.append(ov);document.body.style.overflow='hidden';pcmRender()}
 function pcmClose(){if(PCMP)for(const R of PCMP.R3||[])try{R.r.dispose()}catch(e){}PCMP=null;const ov=$('#cmp');if(ov)ov.remove();document.body.style.overflow=''}
 function pcmData(){const {o,k}=PCMP,st=o.steps,F=st[0].pts.map(spaPtC),R=[];for(let i=1;i<=k;i++)if(st[i].s.kind==='chk')for(const q of st[i].pts)R.push(spaPtC(q));
@@ -8534,7 +8538,7 @@ function pcmRender(){const {p,o,k,ks}=PCMP,st=o.steps,ov=$('#cmp');PCMP.d=pcmDat
       ks.length>1?h('select',{onchange:e=>{PCMP.k=+e.target.value;PCMP.sec=null;pcmRender()}},...ks.map(i=>h('option',{value:i,selected:i===k},'up to '+dmy(st[i].s.date)+' resurvey'))):null,
       h('span',{style:'flex:1'}),h('button',{class:'btn sm pri',onclick:pcmPdf},'📄 PDF – Eng. Muhammad Sheraz Abbasi')),
     h('div',{style:'padding:12px 14px;max-width:1500px;margin:0 auto'},
-      h('div',{class:'row',style:'gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px'},tabB('side','🗺 Side by side'),tabB('dif','🎨 Difference'),h('span',{style:'width:10px'}),chip(PCMP.showCon,'Contours',v=>PCMP.showCon=v),chip(PCMP.showPts,'Points',v=>PCMP.showPts=v),
+      h('div',{class:'row',style:'gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px'},tabB('side','🗺 Side by side'),tabB('dif','🎨 Difference'),h('span',{style:'width:10px'}),chip(PCMP.showCon,'Contours',v=>PCMP.showCon=v),chip(PCMP.showPts,'Points',v=>PCMP.showPts=v),chip(!!PCMP.sat,'🛰 Satellite',v=>{PCMP.sat=v;lsSet('as2_cmpsat',v);pcm3d()}),
         h('button',{class:'btn sm'+(PCMP.secMode?' pri':''),onclick:()=>{PCMP.secMode=!PCMP.secMode;if(PCMP.secMode){PCMP.sec=[];toast('Tap two places on a map for the section line')}pcmRender()}},PCMP.secMode?'✏ Tap 2 places…':'✏ Draw a section'),h('button',{class:'btn sm',onclick:()=>{PCMP.view=null;pcmRender()}},'⟲ Fit')),
       h('div',{style:'display:flex;gap:12px;flex-wrap:wrap'},PCMP.tab==='dif'?mapBox('cmA','Difference','resurvey − first survey'):mapBox('cmA','First survey',dmy(st[0].s.date)+' · '+f0(sA.vol)+' m³'),PCMP.tab==='dif'?null:mapBox('cmB','Resurvey',dmy(st[k].s.date)+' · '+f0(sB.vol)+' m³')),
       h('div',{class:'row',style:'gap:14px;flex-wrap:wrap;font-size:12px;margin:6px 2px'},...leg.map(([c,t])=>h('span',{class:'row',style:'gap:6px;align-items:center'},h('span',{style:'display:inline-block;width:'+(c.startsWith('linear')?'90px':'12px')+';height:12px;border-radius:3px;background:'+c}),t)),h('span',{id:'cmInfo',class:'mut'},'Tap a map to read both levels · drag = move · wheel / pinch = zoom')),
@@ -8546,7 +8550,9 @@ function pcmRender(){const {p,o,k,ks}=PCMP,st=o.steps,ov=$('#cmp');PCMP.d=pcmDat
 function pcmEx(){const {o}=PCMP,R=Math.max(o.R.nx,o.R.ny)*o.R.r,want=0.05*R/PCMP.d.hmax;return [1,1.5,2,3,5].reduce((a,b)=>Math.abs(b-want)<Math.abs(a-want)?b:a,1)}
 function pcmXf(c){const {o}=PCMP,V=PCMP.view,W=c.clientWidth,H=c.clientHeight;if(!V.s){const {nx,ny,r}=o.R;V.s=Math.min(W/(nx*r),H/(ny*r))*0.92}return {W,H,P:(e,n)=>[(e-V.cx)*V.s+W/2,H/2-(n-V.cy)*V.s],I:(u,v)=>[(u-W/2)/V.s+V.cx,V.cy-(v-H/2)/V.s]}}
 function pcmDraw(id){const c=$('#'+id);if(!c||!PCMP)return;const dp=devicePixelRatio||1,W=c.clientWidth,H=c.clientHeight;if(c.width!==Math.round(W*dp)){c.width=Math.round(W*dp);c.height=Math.round(H*dp)}const x=c.getContext('2d');x.setTransform(dp,0,0,dp,0,0);x.clearRect(0,0,W,H);
-  const {o}=PCMP,{e0,n0,r,nx,ny}=o.R,T=pcmXf(c),kind=PCMP.tab==='dif'?'dif':id==='cmA'?'A':'B',[u0,v0]=T.P(e0,n0+ny*r),[u1,v1]=T.P(e0+nx*r,n0);x.imageSmoothingEnabled=false;x.drawImage(PCMP.img[kind],u0,v0,u1-u0,v1-v0);
+  const {o}=PCMP,{e0,n0,r,nx,ny}=o.R,T=pcmXf(c),kind=PCMP.tab==='dif'?'dif':id==='cmA'?'A':'B',[u0,v0]=T.P(e0,n0+ny*r),[u1,v1]=T.P(e0+nx*r,n0);
+  if(PCMP.sat){const [eL,nT]=T.I(0,0),[eR,nBt]=T.I(W,H);try{satDraw(x,T.P,eL,eR,nBt,nT,1/PCMP.view.s,()=>{clearTimeout(pcmDraw.t);pcmDraw.t=setTimeout(pcmDrawAll,150)})}catch(e){}x.setTransform(dp,0,0,dp,0,0)}
+  x.imageSmoothingEnabled=false;x.globalAlpha=PCMP.sat?0.6:1;x.drawImage(PCMP.img[kind],u0,v0,u1-u0,v1-v0);x.globalAlpha=1;
   if(PCMP.showCon){const C=PCMP.con[kind];x.lineWidth=1;for(const c0 of C.L){const major=Math.abs(Math.round(c0.L/(C.iv*4))*C.iv*4-c0.L)<1e-6;x.strokeStyle=kind==='dif'?(c0.L>0?'rgba(30,90,200,.9)':c0.L<0?'rgba(200,40,40,.9)':'rgba(40,40,40,.7)'):major?'rgba(10,10,10,.85)':'rgba(10,10,10,.45)';x.lineWidth=major?1.4:0.8;x.beginPath();for(const sg of c0.seg){const [a,b]=[T.P(sg[0][0],sg[0][1]),T.P(sg[1][0],sg[1][1])];x.moveTo(a[0],a[1]);x.lineTo(b[0],b[1])}x.stroke()}}
   x.strokeStyle='#ffd36b';x.lineWidth=1.8;x.setLineDash([6,4]);x.beginPath();o.poly.forEach(([e,n],i)=>{const [u,v]=T.P(e,n);i?x.lineTo(u,v):x.moveTo(u,v)});x.closePath();x.stroke();x.setLineDash([]);
   if(PCMP.showPts&&PCMP.view.s>1.4){const rr=Math.max(1.6,Math.min(3.5,PCMP.view.s*0.6)),dot=(q,col,k)=>{const [u,v]=T.P(q.e,q.n);if(u<-5||v<-5||u>W+5||v>H+5)return;x.fillStyle=col;x.beginPath();if(k===1)x.rect(u-rr,v-rr,2*rr,2*rr);else if(k===2){x.moveTo(u,v-rr*1.2);x.lineTo(u+rr,v+rr*.8);x.lineTo(u-rr,v+rr*.8);x.closePath()}else x.arc(u,v,rr,0,7);x.fill();x.stroke()};x.strokeStyle='rgba(0,0,0,.8)';x.lineWidth=.7;
@@ -8578,7 +8584,7 @@ function pcm3d(){if(!PCMP)return;const go=()=>{if(!PCMP)return;for(const R of PC
     const hcol=(q,z,b)=>{const c=pcmRamp((z-b)/hm);return [c[0]/255,c[1]/255,c[2]/255]};
     for(const [id,Z] of [['c3A',st[0].C],['c3B',st[k].C]]){const el=$('#'+id);if(!el)continue;const W=el.clientWidth,H=el.clientHeight,rd=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});rd.setPixelRatio(devicePixelRatio||1);rd.setSize(W,H);rd.setClearColor(0x0a0e12);el.append(rd.domElement);
       const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(45,W/H,0.5,Rr*20+500);sc.add(new THREE.AmbientLight(0xffffff,0.55));const dl=new THREE.DirectionalLight(0xffffff,0.75);dl.position.set(Rr,Rr*1.5,Rr*0.6);sc.add(dl);
-      const G=pile3dSurf(o,null,'b',()=>[0.32,0.30,0.27],ex,z0,cx,cy,sk);sc.add(new THREE.Mesh(G.g,new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide})));
+      const G=pile3dSurf(o,null,'b',()=>[0.32,0.30,0.27],ex,z0,cx,cy,sk);if(PCMP.sat){try{sc.add(sat3dPlane(o,ex,z0,cx,cy,()=>pcm3dDraw()))}catch(e){}}else sc.add(new THREE.Mesh(G.g,new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide})));
       const S=pile3dSurf(o,Z,'s',hcol,ex,z0,cx,cy,sk);sc.add(new THREE.Mesh(S.g,new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide})));
       const Wl=[],I=S.I,J=S.J,V=S.V,gz=q=>G.V[q*3+1],wall=(a,b)=>{Wl.push(V[a*3],V[a*3+1],V[a*3+2],V[b*3],V[b*3+1],V[b*3+2],V[a*3],gz(a),V[a*3+2],V[b*3],V[b*3+1],V[b*3+2],V[b*3],gz(b),V[b*3+2],V[a*3],gz(a),V[a*3+2])};
       for(let j=0;j<J;j++)for(let i=0;i<I;i++){const q=j*I+i;if(!S.ok[q])continue;if(i+1<I&&S.ok[q+1]&&(j===0||!S.ok[q-I]||!S.ok[q+1-I]))wall(q,q+1);if(i+1<I&&S.ok[q+1]&&(j===J-1||!S.ok[q+I]||!S.ok[q+1+I]))wall(q,q+1);if(j+1<J&&S.ok[q+I]&&(i===0||!S.ok[q-1]||!S.ok[q-1+I]))wall(q,q+I);if(j+1<J&&S.ok[q+I]&&(i===I-1||!S.ok[q+1]||!S.ok[q+1+I]))wall(q,q+I)}
@@ -8911,8 +8917,8 @@ function spaDraw(x,P,s){if(cur!=='map')return;const c_=$('#map'),dp=devicePixelR
   for(const p of spaPiles().slice().sort((a,b)=>(b.vol||0)-(a.vol||0))){const c=p.c0;if(!c||c.length<3)continue;const bb=spaBB(c);if(bb.e1<ve0||bb.e0>ve1||bb.n1<vn0||bb.n0>vn1)continue;vis.push(p)}
   const shade=s>0.45&&vis.length<=14;let need=[];
   for(const p of vis){const c=p.c0,st=spaStOf(p),gone=spaIsRemoved(p),col=gone?[150,156,162]:SPA_STC[st];x.save();const o=SPAC.get(p.id);let drawn=false;
-    if(shade&&o&&o.ok&&!o.light){const im=spaShade(p,o),{e0,n0,r,nx,ny}=o.R,[x0,y0]=P(e0,n0+ny*r),[x1,y1]=P(e0+nx*r,n0);x.imageSmoothingEnabled=true;x.drawImage(im,x0,y0,x1-x0,y1-y0);drawn=true}else if(shade)need.push(p);
-    if(spaSurvs(p).some(z=>z.kind==='rem'))try{spaRemDraw(x,P,s,p)}catch(e){}x.strokeStyle='rgb('+col.join(',')+')';x.lineWidth=2.2;if(gone)x.setLineDash([6,4]);if(!drawn){x.fillStyle='rgba('+col.join(',')+','+(gone?'.10':'.30')+')'}x.beginPath();c.forEach((q,i)=>{const [a,b]=P(q[0],q[1]);i?x.lineTo(a,b):x.moveTo(a,b)});x.closePath();if(!drawn)x.fill();x.stroke();
+    if(shade&&o&&o.ok&&!o.light){const im=spaShade(p,o),{e0,n0,r,nx,ny}=o.R,[x0,y0]=P(e0,n0+ny*r),[x1,y1]=P(e0+nx*r,n0);x.imageSmoothingEnabled=true;if(satOn)x.globalAlpha=+lsGet('as2_satpile',0.55);x.drawImage(im,x0,y0,x1-x0,y1-y0);x.globalAlpha=1;drawn=true}else if(shade)need.push(p);
+    if(spaSurvs(p).some(z=>z.kind==='rem'))try{spaRemDraw(x,P,s,p)}catch(e){}x.strokeStyle='rgb('+col.join(',')+')';x.lineWidth=2.2;if(gone)x.setLineDash([6,4]);if(!drawn){x.fillStyle='rgba('+col.join(',')+','+(gone?'.10':satOn?'.15':'.30')+')'}x.beginPath();c.forEach((q,i)=>{const [a,b]=P(q[0],q[1]);i?x.lineTo(a,b):x.moveTo(a,b)});x.closePath();if(!drawn)x.fill();x.stroke();
     let cx=0,cy=0;c.forEach(q=>{cx+=q[0];cy+=q[1]});const [a,b]=P(cx/c.length,cy/c.length),v=p.vol,t=p.name+(gone?' · ✔ removed':v!=null?' · '+fmt(Math.round(v))+' m³':'')+(!gone&&(p.rem||0)>0?' (−'+fmt(Math.round(p.rem))+')':'');x.setLineDash([]);x.font='800 11px system-ui';x.textAlign='center';const w=x.measureText(t).width+10;if(!LB.some(q=>Math.abs(q[0]-a)<(q[2]+w)/2&&Math.abs(q[1]-b)<17)){LB.push([a,b,w]);x.fillStyle='rgba(10,14,16,.82)';x.fillRect(a-w/2,b-9,w,16);x.fillStyle='rgb('+col.join(',')+')';x.fillText(t,a,b+3)}x.restore()}
   if(vis.length&&spaPiles().some(p=>p.chk)){x.save();const it=[['ok','Dense enough'],['fair','Some gaps'],['sparse','Resurvey'],['none','Not checked']],bx=14,by=26;x.fillStyle='rgba(10,14,18,.8)';x.fillRect(bx-6,by-14,146,it.length*15+20);x.font='700 11px system-ui';x.fillStyle='#ffd36b';x.textAlign='left';x.fillText('Waste piles',bx,by);it.forEach(([k,t],i)=>{x.fillStyle='rgb('+SPA_STC[k].join(',')+')';x.fillRect(bx,by+7+i*15,10,10);x.fillStyle='#e9eef3';x.font='11px system-ui';x.fillText(t,bx+16,by+16+i*15)});x.restore()}
   if(need.length&&!SPASHL){SPASHL=true;(async()=>{for(const p of need.slice(0,14)){try{await spaCalc(p)}catch(e){}await new Promise(r=>setTimeout(r,0))}SPASHL=false;try{draw()}catch(e){}})()}}
