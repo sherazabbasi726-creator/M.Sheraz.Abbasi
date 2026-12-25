@@ -4313,7 +4313,7 @@ function despike(R){let C=R.slice();for(let pass=0;pass<6;pass++){let ch=false;c
 
 
 /* ============================== VERSION AND UPDATE ============================== */
-const APPV='24.2',APPD='8 Dec 2026';
+const APPV='24.3',APPD='8 Dec 2026';
 const cmpV=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d}return 0};
 async function doUpdate(){toast('Updating…');try{for(const k of await caches.keys())if(k.startsWith(MSA?'msa-':'as2-'))await caches.delete(k)}catch(e){}try{const r=await navigator.serviceWorker.getRegistration(MSA?'./':'./alomaier');if(r)await r.update()}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 async function checkUpdate(manual){if(location.protocol==='file:'&&!manual)return;if(!navigator.onLine){if(manual)toast('No internet – cannot check now');return}
@@ -8160,7 +8160,7 @@ async function spaCheck(p){const o=await spaCalc(p);if(!o.ok)return null;const j
   let vn=null;try{if(G&&B&&B.n){const q=Object.assign({},p,{base:'ngl',cfix:true,c0:o.poly.map(x=>[x[0],x[1]])});SPAC.delete(p.id);const o2=await spaCalc(q);if(o2.ok&&o2.bm==='ngl')vn=Math.round(spaTot(o2).now);SPAC.delete(p.id)}}catch(e){SPAC.delete(p.id)}
   let ce=0,cn=0;o.poly.forEach(x=>{ce+=x[0];cn+=x[1]});const c={vf:Math.round(T.first),corr:Math.round(T.corr||0),n,d:+(n/A*100).toFixed(2),g95:+(g[Math.floor(g.length*0.95)]||0).toFixed(1),gmax:+(g[g.length-1]||0).toFixed(1),vt:Math.round(T.now),vn,A:Math.round(A),e:+(ce/o.poly.length).toFixed(2),nn:+(cn/o.poly.length).toFixed(2),need:Math.max(0,Math.round(A/16)-n),unc:Math.round(SPA_UK*s2_),gb:(()=>{const g=new Array(WC_GB.length).fill(0),ca=o.R.r*o.R.r;for(let k=0;k<D.length;k++)if(o.mask[k])g[wcBin(D[k])]+=ca;return g.map(v=>Math.round(v))})(),t:Date.now()};
   c.st=spaStatus(c);if(canEdit()){p.chk=c;spaChkHist(p,c);p.u=Date.now()}return c}
-async function spaCheckAll(list,onP,force){const L=list||spaPiles();let k=0,sk=0;for(const p of L){try{const key=spaKey(p);if(!force&&p.chk&&p.chk.key===key&&p.vol!=null){k++;sk++;if(onP)onP(k,L.length);continue}await spaCheck(p);if(p.chk)p.chk.key=key;if(spaSurvs(p).some(z=>z.kind==='cons'))await spaCmp(p)}catch(e){console.warn(e)}k++;if(onP)onP(k,L.length);await new Promise(r=>setTimeout(r,0))}spaHistSnap();saveMeta();if(sk)toast(sk+' unchanged pile(s) skipped – long-press “Check all piles again” to redo every pile');return k}
+async function spaCheckAll(list,onP,force){const L=list||spaPiles();let k=0,sk=0;for(const p of L){try{const key=spaKey(p);if(!force&&p.chk&&p.chk.key===key&&p.vol!=null){k++;sk++;if(onP)onP(k,L.length);continue}await spaCheck(p);if(p.chk)p.chk.key=key;if(spaSurvs(p).some(z=>z.kind==='cons'))await spaCmp(p)}catch(e){console.warn(e)}k++;if(onP)onP(k,L.length);await new Promise(r=>setTimeout(r,0))}spaHistSnap();saveMeta();try{spaTrim(2);SPA_IDX=null}catch(e){}if(sk)toast(sk+' unchanged pile(s) skipped – long-press “Check all piles again” to redo every pile');return k}
 function spaCheckBox(){const PL=spaPiles(),C=PL.filter(p=>p.chk&&!spaIsRemoved(p)),cnt={ok:0,fair:0,sparse:0};C.forEach(p=>cnt[p.chk.st]++);const f0=v=>v==null?'–':fmt(Math.round(v)),tt=C.reduce((a,p)=>{a.t+=p.chk.vt||0;if(p.chk.vn!=null){a.n+=p.chk.vn;a.tn+=p.chk.vt||0}return a},{t:0,n:0,tn:0});
   const msg=h('span',{class:'mut',style:'font-size:12px'});const run=async(only,force)=>{if(!guard())return;const L=only||PL;msg.textContent='Checking 0 / '+L.length+'…';await spaCheckAll(L,(k,n)=>{msg.textContent='Checking '+k+' / '+n+'…'},force);msg.textContent='';try{rPile()}catch(e){}};
   const rows=C.slice().sort((a,b)=>({sparse:0,fair:1,ok:2}[a.chk.st]-{sparse:0,fair:1,ok:2}[b.chk.st])||(b.chk.g95-a.chk.g95)).slice(0,80);
@@ -8497,7 +8497,7 @@ async function wcPack(D){if(!D||!D.piles||!D.piles.length){toast('No resurvey to
     'Coordinates: WGS 84 / UTM zone 38N (EPSG 32638), metres.'].join('\r\n');
   files.unshift(['00_READ_ME_Eng_Muhammad_Sheraz_Abbasi.txt',note]);
   const bin=[];for(const [n,b] of files)bin.push([n,typeof b==='string'?b:new Uint8Array(await b.arrayBuffer())]);
-  box.remove();const name='For_Eng_Muhammad_Sheraz_Abbasi__Waste_resurvey_package_'+(LG?'Logistics':'Khuzam4')+'_'+dt+'.zip';saveBlob(shpZip(bin),name);toast('Package ready – '+files.length+' files · '+name)}
+  try{spaTrim(2)}catch(e){}box.remove();const name='For_Eng_Muhammad_Sheraz_Abbasi__Waste_resurvey_package_'+(LG?'Logistics':'Khuzam4')+'_'+dt+'.zip';saveBlob(shpZip(bin),name);toast('Package ready – '+files.length+' files · '+name)}
 /* ===== v23.5: ⚖ Compare – first survey heap vs resurvey heap, side by side (maps, contours, 3D, figures, section, PDF) ===== */
 let PCMP=null;
 const pcmRamp=t=>{t=Math.max(0,Math.min(1,t));const S=[[0,[44,62,140]],[0.25,[38,140,200]],[0.5,[90,200,140]],[0.75,[240,200,70]],[1,[220,70,50]]];let i=0;while(i<S.length-2&&t>S[i+1][0])i++;const [a,A]=S[i],[b,B]=S[i+1],f=(t-a)/(b-a||1);return [A[0]+(B[0]-A[0])*f,A[1]+(B[1]-A[1])*f,A[2]+(B[2]-A[2])*f]};
@@ -8678,7 +8678,7 @@ function spaTimeline(p,o){if(!o||!o.ok)return null;const st=o.steps,f0=v=>fmt(Ma
 async function ipcQty(){const Q={};const add=(mon,k,v)=>{if(!mon||!(v>0))return;(Q[mon]=Q[mon]||{})[k]=(Q[mon][k]||0)+v};
   for(const s of surveys()){const mon=String(s.date||'').slice(0,7);if(['fill','prep','final'].includes(s.kind)){add(mon,'fill',s._vf||0);add(mon,'cut',s._vc||0)}}
   for(const p of spaPiles()){const S=spaSurvs(p);if(!S.some(s=>s.kind==='rem'))continue;let o=SPAC.get(p.id);if(!o||!o.ok||o.light)try{o=await spaCalc(p)}catch(e){o=null}if(!o||!o.ok)continue;o.steps.forEach((t,i)=>{if(i&&t.s.kind==='rem')add(t.s.date.slice(0,7),p.cls==='waste'?'wasteRem':'stockRem',Math.max(0,o.steps[i-1].vol-t.vol))});await new Promise(r=>setTimeout(r,0))}
-  return Q}
+  try{spaTrim(2)}catch(e){}return Q}
 const IPC_SRC=[['fill','Fill placed (m³, from WIRs)'],['cut','Cut / excavation (m³, from WIRs)'],['wasteRem','Waste removed (m³, from piles)'],['stockRem','Stockpile removed (m³, from piles)'],['manual','Typed in by hand']];
 async function ipcSheet(){const ov=sheetOpen('💰 Monthly IPC – quantities × BOQ rates'),c=ov.body;c.append(h('div',{class:'mut'},'Working out the quantities…'));const Q=await ipcQty();const mons=Object.keys(Q).sort();let mon=lsGet('as2_ipcm',mons[mons.length-1]||today().slice(0,7));M.boq=M.boq||[];M.boqMan=M.boqMan||{};
   const f0=v=>fmt(Math.round(v||0)),f2=v=>(v||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -8720,7 +8720,7 @@ async function pmReport(){toast('Making the report for Eng. Mohmoud Nimar…');t
   saveBlob(new Blob([html],{type:'text/html'}),'For_Eng_Mohmoud_Nimar__'+(LG?'Logistics':'Khuzam4')+'_status_'+today()+'.html');toast('Report ready – send it to Eng. Mohmoud Nimar (WhatsApp / email). It opens in any browser.')}catch(e){console.warn(e);toast('Report failed: '+e.message)}}
 function mgmtBox(){return h('div',{class:'ab',style:'border-color:#d9a066;margin-bottom:10px'},h('div',{class:'row',style:'gap:8px;align-items:center;flex-wrap:wrap'},h('b',{style:'color:#ffd36b'},'👔 For the Project Manager'),h('span',{class:'mut',style:'font-size:12px'},'Eng. Mohmoud Nimar'),h('span',{style:'flex:1'}),h('button',{class:'btn sm pri',onclick:pmReport},'📨 Status report (opens on any phone)'),h('button',{class:'btn sm pri',onclick:ipcSheet},'💰 Monthly IPC')))}
 /* ===== v24.2: import checks (codes, level at the same spot, date), faster "check all" ===== */
-const spaKey=p=>{const S=spaSurvs(p);return JSON.stringify([S.map(s=>s.id+':'+(s.u||0)+':'+(s.date||'')+':'+s.kind),p.base,p.rl,p.cfix?p.c0:0,+(M.spaReach||0)])};
+const spaKey=p=>{const S=spaSurvs(p),t=JSON.stringify([S.map(s=>s.id+':'+(s.u||0)+':'+(s.date||'')+':'+s.kind),p.base,p.rl,p.cfix?p.c0:0,+(M.spaReach||0)]);let h1=0x811c9dc5,h2=0x1000193;for(let i=0;i<t.length;i++){const c=t.charCodeAt(i);h1=Math.imul(h1^c,16777619)>>>0;h2=Math.imul(h2+c,2654435761)>>>0}return h1.toString(36)+h2.toString(36)};/* short fingerprint – keeps the synced data small */
 let SPA_IDX=null;
 async function spaPtIdx(){const S=[];for(const p of spaPiles())for(const s of spaSurvs(p))S.push([s,p]);const key=S.map(([s])=>s.id+':'+(s.u||0)).join('|');if(SPA_IDX&&SPA_IDX.key===key)return SPA_IDX.m;
   const m=new Map();for(const [s,p] of S){let L;try{L=await spaPts(s)}catch(e){continue}for(const q0 of L||[]){const q=spaPt(q0),k=Math.floor(q.e)+','+Math.floor(q.n);(m.get(k)||m.set(k,[]).get(k)).push([q.e,q.n,q.z,p.id,s.date])}}SPA_IDX={key,m};return m}
@@ -8749,7 +8749,8 @@ async function spaCompact(){if(RO||!canEdit()||!M||!M.spk)return 0;const del=M.d
   if(n){saveMeta();console.log('compacted',n,'records,',np,'point sets')}return n}
 
 /* ---------- v21.6: 3. lighter memory – at most 8 full pile calculations and ~5 M cells together; the rest keep only their totals ---------- */
-const SPA_LRU_N=8,SPA_LRU_CELLS=5e6;const spaCells=x=>x&&x.R&&!x.light?x.R.nx*x.R.ny*((x.steps||[]).length+3):0;
+const SPA_LOWMEM=!!(navigator.deviceMemory&&navigator.deviceMemory<=4);const SPA_LRU_N=SPA_LOWMEM?4:8,SPA_LRU_CELLS=SPA_LOWMEM?2e6:5e6;/* v24.3: smaller cache on phones with little memory */
+function spaTrim(keep){keep=keep==null?2:keep;while(SPAL.length>keep){const k=SPAL.shift(),x=SPAC.get(k);if(!x||x.light||!x.ok)continue;delete x.gap;delete x.shade;delete x.edg;delete x.tg;x.light=true;x.steps=x.steps.map(t=>({s:t.s,vol:t.vol,rem:t.rem,add:t.add,foot:t.foot,hmax:t.hmax,top:t.top,n:t.n,cov:t.cov}));delete x.base;delete x.mask;delete x.Q}}const spaCells=x=>x&&x.R&&!x.light?x.R.nx*x.R.ny*((x.steps||[]).length+3):0;
 
 /* ---------- v21.6: 2. first vs resurvey – results kept per pile (phone memory + IndexedDB), only changed piles worked out again ---------- */
 let WCC=null;const WC_V='v6';const WC_GB=[1.5,3,5,8,12,1e9],wcBin=d=>{for(let i=0;i<WC_GB.length;i++)if(d<WC_GB[i])return i;return WC_GB.length-1},WC_GBN=['0–1.5 m','1.5–3 m','3–5 m','5–8 m','8–12 m','> 12 m'];
